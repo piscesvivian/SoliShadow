@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/dupfind-core", "crates/dupfind-cli"]
+members = ["crates/dupfind-core", "crates/dupfind-cli", "crates/dupfind-app"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,6 +12,7 @@ rust-version = "1.85"
 blake3 = "1"
 rayon = "1"
 walkdir = "2"
+gpui-kit = "1"
 dupfind-core = { path = "crates/dupfind-core" }
 
 [profile.release]

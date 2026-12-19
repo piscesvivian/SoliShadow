@@ -1,0 +1,622 @@
+//! 域状态：一次扫描的输入、进度、结果与"保留/删除"判定。
+//!
+//! 判定层按设计文档 §5.2 必须可回退：所有改动都以 diff 形式进历史栈，
+//! `Ctrl+Z` 逐条回退；执行之后历史栈冻结。
+
+use std::collections::{HashSet, VecDeque};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, Sender};
+
+use dupfind_core::{
+    Confirm, DupGroup, FileEntry, FileKind, ProgressSink, ScanConfig, ScanReport, ScanStats, Stage,
+};
+use gpui_kit::*;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Page {
+    Setup,
+    Progress,
+    Results,
+    Cache,
+}
+
+impl Page {
+    pub const ALL: [Page; 4] = [Page::Setup, Page::Progress, Page::Results, Page::Cache];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Page::Setup => "扫描设置",
+            Page::Progress => "扫描进度",
+            Page::Results => "重复结果",
+            Page::Cache => "缓存与索引",
+        }
+    }
+
+    pub fn hint(self) -> &'static str {
+        match self {
+            Page::Setup => "选文件夹、确认级别，然后开扫",
+            Page::Progress => "看清每一步在读什么，随时可以停",
+            Page::Results => "按组判定，一次改一批",
+            Page::Cache => "已经算过的文件不重复读",
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct FileRow {
+    pub path: PathBuf,
+    pub name: String,
+    pub dir: String,
+    pub size: u64,
+}
+
+impl FileRow {
+    fn new(f: &FileEntry) -> Self {
+        Self::from_path(f.path.clone(), f.size)
+    }
+
+    fn from_path(path: PathBuf, size: u64) -> Self {
+        let name = path
+            .file_name()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let dir = path
+            .parent()
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_default();
+        Self {
+            path,
+            name,
+            dir,
+            size,
+        }
+    }
+
+    pub fn is_image(&self) -> bool {
+        matches!(
+            self.path
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|e| e.to_ascii_lowercase())
+                .as_deref(),
+            Some("jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp" | "tif" | "tiff" | "avif")
+        )
+    }
+}
+
+#[derive(Clone)]
+pub struct GroupRow {
+    pub hash: [u8; 32],
+    pub size: u64,
+    pub files: Vec<FileRow>,
+    /// 前缀阶段先报出来的候选组，还没做全量校验
+    pub provisional: bool,
+}
+
+impl GroupRow {
+    pub fn from_core(g: &DupGroup) -> Self {
+        Self {
+            hash: g.hash,
+            size: g.size,
+            files: g.files.iter().map(FileRow::new).collect(),
+            provisional: g.confidence == Confirm::Sample,
+        }
+    }
+
+    pub fn wasted(&self) -> u64 {
+        self.size.saturating_mul(self.files.len().saturating_sub(1) as u64)
+    }
+}
+
+pub enum Msg {
+    Stage(Stage, String),
+    Candidate(FileRow),
+    Error(FileRow),
+    Provisional(u64, Vec<FileRow>),
+    Done(ScanReport),
+    Stopped(ScanReport),
+}
+
+/// 把内核的进度回调接到 channel 上。前缀/全量在 rayon 线程里跑，所以只发、不改状态。
+pub struct ChannelSink {
+    tx: Sender<Msg>,
+    stop: Arc<AtomicBool>,
+}
+
+impl ProgressSink for ChannelSink {
+    fn stage(&self, stage: Stage, detail: &str) {
+        let _ = self.tx.send(Msg::Stage(stage, detail.to_string()));
+    }
+
+    fn file(&self, kind: FileKind, path: &Path, size: u64) {
+        let row = FileRow::from_path(path.to_path_buf(), size);
+        match kind {
+            FileKind::Candidate => {
+                let _ = self.tx.send(Msg::Candidate(row));
+            }
+            FileKind::Error => {
+                let _ = self.tx.send(Msg::Error(row));
+            }
+            _ => {}
+        }
+    }
+
+    fn provisional(&self, size: u64, files: &[FileEntry]) {
+        let _ = size;
+        let rows: Vec<FileRow> = files.iter().map(FileRow::new).collect();
+        let _ = self.tx.send(Msg::Provisional(0, rows));
+    }
+
+    fn cancelled(&self) -> bool {
+        self.stop.load(Ordering::Relaxed)
+    }
+}
+
+pub struct AppState {
+    pub page: Page,
+    /// 上一次 render 拿到的窗口尺寸（逻辑像素）。三栏宽度用显式像素算，
+    /// 不靠 flex 分配——GPUI 里 flex 子的 min-content 会把预览列挤出窗口。
+    pub frame: (f32, f32),
+    pub roots: Vec<PathBuf>,
+    pub min_size: u64,
+    pub confirm: Confirm,
+
+    pub scanning: bool,
+    pub stopping: bool,
+    pub stage: Option<Stage>,
+    pub stage_detail: String,
+    pub stats: ScanStats,
+    pub feed: VecDeque<FileRow>,
+    pub errors: VecDeque<FileRow>,
+
+    pub groups: Vec<GroupRow>,
+    pub selected: usize,
+    pub focus_file: usize,
+
+    /// 当前判定为"保留"的文件。删除集合 = 结果里其余的文件 − 保护区。
+    pub keep: HashSet<PathBuf>,
+    pub history: Vec<Vec<(PathBuf, bool)>>,
+    pub protected: HashSet<PathBuf>,
+
+    pub banner: Option<String>,
+    /// 最近一次改判的提示，固定在底部执行条的槽位里显示（不挂规则栏、不挤列表）。
+    pub last_action: Option<String>,
+    pub executed: Option<String>,
+
+    pub(crate) rx: Option<Receiver<Msg>>,
+    pub(crate) stop: Arc<AtomicBool>,
+    _poll: Option<Task<()>>,
+}
+
+impl AppState {
+    pub fn new(cx: &mut Context<Self>) -> Self {
+        let mut me = Self {
+            page: Page::Setup,
+            frame: (1440., 900.),
+            roots: Vec::new(),
+            min_size: 64 * 1024,
+            confirm: Confirm::Full,
+            scanning: false,
+            stopping: false,
+            stage: None,
+            stage_detail: String::new(),
+            stats: ScanStats::default(),
+            feed: VecDeque::new(),
+            errors: VecDeque::new(),
+            groups: Vec::new(),
+            selected: 0,
+            focus_file: 0,
+            keep: HashSet::new(),
+            history: Vec::new(),
+            protected: HashSet::new(),
+            banner: None,
+            last_action: None,
+            executed: None,
+            rx: None,
+            stop: Arc::new(AtomicBool::new(false)),
+            _poll: None,
+        };
+        me.start_polling(cx);
+
+        // 自检用：设了 DUPDEMO 就直接对着这个目录开扫，方便截图与回归。
+        if let Ok(dir) = std::env::var("DUPDEMO") {
+            if !dir.is_empty() {
+                me.roots.push(PathBuf::from(dir));
+                me.start_scan(cx);
+            }
+        }
+        me
+    }
+
+    /// 每 80ms 把后台线程攒下的消息搬进状态。高频但不空转：没有消息就不 notify。
+    fn start_polling(&mut self, cx: &mut Context<Self>) {
+        self._poll = Some(cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(std::time::Duration::from_millis(80))
+                    .await;
+                let alive = this
+                    .update(cx, |state, cx| {
+                        state.drain(cx);
+                    })
+                    .is_ok();
+                if !alive {
+                    break;
+                }
+            }
+        }));
+    }
+
+    fn drain(&mut self, cx: &mut Context<Self>) {
+        // 先把消息搬到一个临时 Vec 再处理：不然 `&self.rx` 的不可变借用会和 `apply` 的
+        // `&mut self` 撞车。顺手也把"处理消息"和"读 channel"分开，日志更干净。
+        let mut batch = Vec::new();
+        if let Some(rx) = &self.rx {
+            // 一次最多搬 4000 条：扫描百万文件时不能让一帧卡在搬数据上。
+            for _ in 0..4000 {
+                match rx.try_recv() {
+                    Ok(msg) => batch.push(msg),
+                    Err(_) => break,
+                }
+            }
+        }
+        if batch.is_empty() {
+            return;
+        }
+        for msg in batch {
+            self.apply(msg, cx);
+        }
+        cx.notify();
+    }
+
+    fn apply(&mut self, msg: Msg, cx: &mut Context<Self>) {
+        match msg {
+            Msg::Stage(stage, detail) => {
+                self.stage = Some(stage);
+                self.stage_detail = detail;
+            }
+            Msg::Candidate(row) => {
+                self.push_feed(row);
+            }
+            Msg::Error(row) => {
+                if self.errors.len() >= 200 {
+                    self.errors.pop_front();
+                }
+                self.errors.push_back(row);
+            }
+            Msg::Provisional(_, rows) => {
+                // 前缀阶段的候选组：先给用户看，全量结束后会被精确结果替换。
+                if rows.len() >= 2 {
+                    let size = rows[0].size;
+                    self.groups.push(GroupRow {
+                        hash: [0; 32],
+                        size,
+                        files: rows,
+                        provisional: true,
+                    });
+                }
+            }
+            Msg::Done(report) => {
+                self.finish(report, false, cx);
+            }
+            Msg::Stopped(report) => {
+                self.finish(report, true, cx);
+            }
+        }
+    }
+
+    fn push_feed(&mut self, row: FileRow) {
+        if self.feed.len() >= 200 {
+            self.feed.pop_front();
+        }
+        self.feed.push_back(row);
+    }
+
+    fn finish(&mut self, report: ScanReport, stopped: bool, cx: &mut Context<Self>) {
+        self.stats = report.stats;
+        self.groups = report.groups.iter().map(GroupRow::from_core).collect();
+        self.selected = 0;
+        self.focus_file = 0;
+        self.scanning = false;
+        self.stopping = false;
+        self.stage = None;
+        self.rx = None;
+        self.keep = self.default_keep();
+        self.history.clear();
+        self.banner = if stopped {
+            Some(format!(
+                "已中止 · 只确认了 {} 组，结果是部分的",
+                self.groups.len()
+            ))
+        } else if self.groups.is_empty() {
+            Some("扫描完成，没有找到重复文件".to_string())
+        } else {
+            None
+        };
+        if self.page == Page::Progress {
+            self.page = Page::Results;
+        }
+        cx.notify();
+    }
+
+    fn default_keep(&self) -> HashSet<PathBuf> {
+        // 内核已按"无副本标记 > 名字短 > 目录浅"排好序，第一项即建议保留项。
+        let mut set = HashSet::new();
+        for g in &self.groups {
+            if let Some(first) = g.files.first() {
+                set.insert(first.path.clone());
+            }
+        }
+        set
+    }
+
+    // ── 扫描控制 ───────────────────────────────────────────────────────
+
+    pub fn add_root(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        if !self.roots.contains(&path) {
+            self.roots.push(path);
+            self.executed = None;
+            cx.notify();
+        }
+    }
+
+    pub fn remove_root(&mut self, idx: usize, cx: &mut Context<Self>) {
+        if idx < self.roots.len() {
+            self.roots.remove(idx);
+            cx.notify();
+        }
+    }
+
+    pub fn pick_folder(&mut self, cx: &mut Context<Self>) {
+        let picked = rfd::FileDialog::new().pick_folder();
+        if let Some(path) = picked {
+            self.add_root(path, cx);
+        }
+    }
+
+    pub fn start_scan(&mut self, cx: &mut Context<Self>) {
+        if self.roots.is_empty() || self.scanning {
+            return;
+        }
+        let cfg = ScanConfig {
+            min_size: self.min_size,
+            confirm: self.confirm,
+            follow_links: false,
+        };
+        let roots = self.roots.clone();
+
+        self.groups.clear();
+        self.feed.clear();
+        self.errors.clear();
+        self.keep.clear();
+        self.history.clear();
+        self.stats = ScanStats::default();
+        self.banner = None;
+        self.executed = None;
+        self.scanning = true;
+        self.stopping = false;
+        self.stage = Some(Stage::Enumerate);
+        self.stage_detail = String::new();
+        self.page = Page::Progress;
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.rx = Some(rx);
+        let stop = Arc::new(AtomicBool::new(false));
+        self.stop = stop.clone();
+
+        std::thread::spawn(move || {
+            let sink = ChannelSink {
+                tx: tx.clone(),
+                stop: stop.clone(),
+            };
+            let report = dupfind_core::scan(&roots, &cfg, &sink);
+            let msg = if stop.load(Ordering::Relaxed) {
+                Msg::Stopped(report)
+            } else {
+                Msg::Done(report)
+            };
+            let _ = tx.send(msg);
+        });
+
+        cx.notify();
+    }
+
+    pub fn stop_scan(&mut self, cx: &mut Context<Self>) {
+        if self.scanning {
+            self.stopping = true;
+            self.stop.store(true, Ordering::Relaxed);
+            cx.notify();
+        }
+    }
+
+    // ── 判定 ───────────────────────────────────────────────────────────
+
+    pub fn is_kept(&self, path: &Path) -> bool {
+        if let Some(dir) = path.parent() {
+            if self.protected.contains(dir) {
+                return true;
+            }
+        }
+        self.keep.contains(path)
+    }
+
+    fn record(&mut self, diff: Vec<(PathBuf, bool)>) {
+        if diff.is_empty() {
+            return;
+        }
+        self.last_action = Some(format!("改判 {} 项 · 可撤销", diff.len()));
+        if self.history.len() >= 40 {
+            self.history.remove(0);
+        }
+        self.history.push(diff);
+    }
+
+    pub fn toggle_keep(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        let was = self.is_kept(&path);
+        if was {
+            self.keep.remove(&path);
+        } else {
+            self.keep.insert(path.clone());
+        }
+        self.record(vec![(path, was)]);
+        cx.notify();
+    }
+
+    /// 组内只留这一个。
+    pub fn keep_only(&mut self, group: usize, file: usize, cx: &mut Context<Self>) {
+        let Some(g) = self.groups.get(group) else { return };
+        let target = g.files[file].path.clone();
+        let mut diff = Vec::new();
+        let files: Vec<PathBuf> = g.files.iter().map(|f| f.path.clone()).collect();
+        for p in files {
+            let was = self.is_kept(&p);
+            let now = p == target;
+            if was != now {
+                diff.push((p.clone(), was));
+                if now {
+                    self.keep.insert(p);
+                } else {
+                    self.keep.remove(&p);
+                }
+            }
+        }
+        self.record(diff);
+        cx.notify();
+    }
+
+    /// 全部保留 —— 覆盖式操作，天然可撤销。
+    pub fn keep_all(&mut self, cx: &mut Context<Self>) {
+        let mut diff = Vec::new();
+        let all: Vec<PathBuf> = self
+            .groups
+            .iter()
+            .flat_map(|g| g.files.iter().map(|f| f.path.clone()))
+            .collect();
+        for p in all {
+            if !self.keep.contains(&p) {
+                self.keep.insert(p.clone());
+                diff.push((p, false));
+            }
+        }
+        self.record(diff);
+        cx.notify();
+    }
+
+    /// 回到规则判定：每组只留第一项（名字最像原件的那份）。
+    pub fn restore_rules(&mut self, cx: &mut Context<Self>) {
+        let mut diff = Vec::new();
+        let all: Vec<PathBuf> = self
+            .groups
+            .iter()
+            .flat_map(|g| g.files.iter().map(|f| f.path.clone()))
+            .collect();
+        for p in all {
+            let was = self.keep.contains(&p);
+            if was {
+                self.keep.remove(&p);
+                diff.push((p, true));
+            }
+        }
+        for g in &self.groups {
+            if let Some(first) = g.files.first() {
+                self.keep.insert(first.path.clone());
+            }
+        }
+        self.record(diff);
+        cx.notify();
+    }
+
+    pub fn undo(&mut self, cx: &mut Context<Self>) {
+        if let Some(diff) = self.history.pop() {
+            let n = diff.len();
+            for (p, was) in diff.into_iter().rev() {
+                if was {
+                    self.keep.insert(p);
+                } else {
+                    self.keep.remove(&p);
+                }
+            }
+            self.last_action = Some(format!("已撤销上一步 · {n} 项"));
+            cx.notify();
+        }
+    }
+
+    pub fn protect_dir(&mut self, dir: PathBuf, cx: &mut Context<Self>) {
+        if self.protected.contains(&dir) {
+            self.protected.remove(&dir);
+        } else {
+            self.protected.insert(dir);
+        }
+        cx.notify();
+    }
+
+    pub fn delete_paths(&self) -> Vec<PathBuf> {
+        self.groups
+            .iter()
+            .flat_map(|g| g.files.iter())
+            .filter(|f| !self.is_kept(&f.path))
+            .map(|f| f.path.clone())
+            .collect()
+    }
+
+    pub fn pending_bytes(&self) -> u64 {
+        self.groups
+            .iter()
+            .flat_map(|g| g.files.iter())
+            .filter(|f| !self.is_kept(&f.path))
+            .map(|f| f.size)
+            .sum()
+    }
+
+    pub fn execute(&mut self, cx: &mut Context<Self>) {
+        let paths = self.delete_paths();
+        if paths.is_empty() {
+            self.banner = Some("没有需要删除的文件".to_string());
+            cx.notify();
+            return;
+        }
+        match trash::delete_all(&paths) {
+            Ok(()) => {
+                self.executed = Some(format!("已把 {} 个文件移入回收站", paths.len()));
+                self.banner = Some(format!(
+                    "已把 {} 个文件移入回收站，可释放 {}",
+                    paths.len(),
+                    human(self.pending_bytes())
+                ));
+                // 执行后结果作废：再扫一次才是干净的。
+                self.groups.clear();
+                self.keep.clear();
+                self.history.clear();
+                self.page = Page::Setup;
+            }
+            Err(err) => {
+                self.banner = Some(format!("删除失败：{err}"));
+            }
+        }
+        cx.notify();
+    }
+}
+
+pub fn human(n: u64) -> String {
+    const U: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
+    let mut v = n as f64;
+    let mut i = 0;
+    while v >= 1024.0 && i < U.len() - 1 {
+        v /= 1024.0;
+        i += 1;
+    }
+    if i == 0 {
+        format!("{v:.0} {}", U[i])
+    } else {
+        format!("{v:.1} {}", U[i])
+    }
+}
+
+pub fn rate(files: u64, secs: f64) -> String {
+    if secs <= 0.0 {
+        return "—".into();
+    }
+    format!("{:.0}/s", files as f64 / secs)
+}

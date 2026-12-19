@@ -38,7 +38,7 @@ pub fn scan(roots: &[PathBuf], cfg: &ScanConfig, sink: &dyn ProgressSink) -> Sca
 
     let candidates: Vec<FileEntry> = en.buckets.into_values().flatten().collect();
     stats.candidates = candidates.len() as u64;
-    if candidates.is_empty() {
+    if candidates.is_empty() || sink.cancelled() {
         sink.done(&stats);
         return ScanReport {
             groups: vec![],
@@ -69,6 +69,11 @@ pub fn scan(roots: &[PathBuf], cfg: &ScanConfig, sink: &dyn ProgressSink) -> Sca
 
     let by_prefix = bucketize(prefixed);
 
+    // 前缀阶段就有结论的组先报出去：全量阶段可能是几分钟，用户不该干等。
+    for ((size, _), files) in by_prefix.iter() {
+        sink.provisional(*size, files);
+    }
+
     if cfg.confirm == Confirm::Sample {
         let groups = finish(by_prefix.into_values(), Confirm::Sample, sink);
         return report(groups, stats, sink);
@@ -82,6 +87,9 @@ pub fn scan(roots: &[PathBuf], cfg: &ScanConfig, sink: &dyn ProgressSink) -> Sca
 
     let mut exact: Vec<Vec<FileEntry>> = Vec::new();
     stats.full_bytes = 0;
+    if sink.cancelled() {
+        return report(vec![], stats, sink);
+    }
     if !need_full.is_empty() {
         sink.stage(Stage::Full, &format!("{} 个前缀相同", need_full.len()));
         let full_bytes = AtomicU64::new(0);

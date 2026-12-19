@@ -138,6 +138,16 @@ pub trait ProgressSink: Send + Sync {
     fn stage(&self, _stage: Stage, _detail: &str) {}
     fn file(&self, _kind: FileKind, _path: &std::path::Path, _size: u64) {}
     fn group(&self, _size: u64, _count: usize, _hash: &[u8; 32]) {}
+
+    /// 前缀阶段刚结束时的**候选组**：还没做全量校验，但已经可以给用户看了。
+    /// 这是"边扫边看"的数据来源——用户不必等到最后一个阶段才知道有没有重复。
+    fn provisional(&self, _size: u64, _files: &[FileEntry]) {}
+
+    /// 用户点了停止。内核在每个阶段边界和枚举循环里检查它。
+    fn cancelled(&self) -> bool {
+        false
+    }
+
     fn done(&self, _stats: &ScanStats) {}
 }
 

@@ -1,0 +1,20 @@
+[package]
+name = "dupfind-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "dupfind 桌面端（GPUI Kit）"
+
+[[bin]]
+name = "dupfind-app"
+path = "src/main.rs"
+
+[features]
+driver = ["gpui-kit/driver"]
+
+[dependencies]
+dupfind-core.workspace = true
+gpui-kit.workspace = true
+rfd = "0.17.2"
+trash = "5.2.9"

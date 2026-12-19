@@ -34,7 +34,7 @@ pub fn enumerate(
     let mut skipped_small = 0u64;
     let mut errors = 0u64;
 
-    for root in roots {
+    'roots: for root in roots {
         let mut walker = WalkDir::new(root).follow_links(follow_links).into_iter();
 
         // 不用 filter_map 包一层：闭包里会同时借用 `errors` 与 sink，
@@ -56,6 +56,10 @@ pub fn enumerate(
 
             if !entry.file_type().is_file() {
                 continue;
+            }
+            // 每 512 个文件看一次停止信号：大目录中止要"立刻就停"，不能等走完。
+            if files_seen % 512 == 0 && sink.cancelled() {
+                break 'roots;
             }
             let md = match entry.metadata() {
                 Ok(md) => md,
