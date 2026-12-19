@@ -1,0 +1,21 @@
+[workspace]
+resolver = "3"
+members = ["crates/dupfind-core", "crates/dupfind-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.85"
+
+[workspace.dependencies]
+blake3 = "1"
+rayon = "1"
+walkdir = "2"
+dupfind-core = { path = "crates/dupfind-core" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"

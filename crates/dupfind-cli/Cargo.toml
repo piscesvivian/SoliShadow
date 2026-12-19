@@ -1,0 +1,14 @@
+[package]
+name = "dupfind-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "dupfind 命令行：先让内核能端到端跑通"
+
+[[bin]]
+name = "dupfind"
+path = "src/main.rs"
+
+[dependencies]
+dupfind-core.workspace = true
