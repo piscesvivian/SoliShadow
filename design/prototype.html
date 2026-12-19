@@ -1,0 +1,2923 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>重影 — 图片查重 · 设计原型</title>
+<style>
+/* ============================================================
+   Tokens
+   ============================================================ */
+:root{
+  --r-sm: 4px; --r-md: 6px; --r-lg: 10px; --r-xl: 14px;
+  --sp-1: 2px; --sp-2: 4px; --sp-3: 8px; --sp-4: 12px; --sp-5: 16px; --sp-6: 24px; --sp-7: 32px;
+  --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-lg: 15px; --fs-xl: 18px; --fs-2xl: 22px;
+  --dur: 120ms;
+  --font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "SF Mono", ui-monospace, Consolas, monospace;
+}
+[data-theme="dark"]{
+  --bg:#0c0d0f; --surface:#131519; --surface-2:#181b20; --elevated:#1e2228;
+  --fg:#e9ebee; --fg-strong:#ffffff; --muted:#8d939c; --faint:#6a7079;
+  --border:#23272d; --border-strong:#2f343c;
+  --primary:#6f9dff; --primary-hover:#83acff; --primary-fg:#08101f; --primary-soft:rgba(111,157,255,.14);
+  --danger:#e9685f; --danger-hover:#f07b72; --danger-soft:rgba(233,104,95,.14);
+  --success:#4fbf8b; --success-soft:rgba(79,191,139,.14);
+  --warn:#d8a950;
+  --sel:rgba(111,157,255,.10);
+  --shadow-pop: 0 12px 32px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.35);
+  --checker:#101216;
+}
+[data-theme="light"]{
+  --bg:#f6f7f9; --surface:#ffffff; --surface-2:#f0f2f5; --elevated:#ffffff;
+  --fg:#191c21; --fg-strong:#000000; --muted:#5d6470; --faint:#828a95;
+  --border:#e3e6ea; --border-strong:#d2d7de;
+  --primary:#2f6feb; --primary-hover:#255ecb; --primary-fg:#ffffff; --primary-soft:rgba(47,111,235,.10);
+  --danger:#d1413a; --danger-hover:#b73630; --danger-soft:rgba(209,65,58,.10);
+  --success:#1f8f5f; --success-soft:rgba(31,143,95,.10);
+  --warn:#9a6b12;
+  --sel:rgba(47,111,235,.07);
+  --shadow-pop: 0 12px 32px rgba(16,24,40,.14), 0 2px 6px rgba(16,24,40,.08);
+  --checker:#eef1f4;
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:var(--font); font-size:var(--fs-md); line-height:1.45;
+  -webkit-font-smoothing:antialiased; overflow:hidden;
+}
+button{font-family:inherit; font-size:inherit; color:inherit; background:none; border:none; padding:0; cursor:default;}
+input{font-family:inherit; font-size:inherit;}
+::selection{background:var(--primary-soft);}
+.num{font-variant-numeric:tabular-nums;}
+.muted{color:var(--muted);}
+.faint{color:var(--faint);}
+.hidden{display:none !important;}
+
+/* scrollbars */
+*::-webkit-scrollbar{width:10px; height:10px;}
+*::-webkit-scrollbar-thumb{background:var(--border-strong); border-radius:99px; border:3px solid transparent; background-clip:content-box;}
+*::-webkit-scrollbar-thumb:hover{background:var(--faint); background-clip:content-box;}
+*::-webkit-scrollbar-track{background:transparent;}
+
+/* ============================================================
+   Shell
+   ============================================================ */
+.app{height:100vh; display:flex; flex-direction:column; overflow:hidden;}
+
+.titlebar{
+  height:38px; flex:0 0 38px; display:flex; align-items:center; gap:var(--sp-3);
+  padding:0 var(--sp-2) 0 var(--sp-4); border-bottom:1px solid var(--border);
+  background:var(--surface); user-select:none;
+}
+.brand{display:flex; align-items:center; gap:var(--sp-3); min-width:0;}
+.brand-mark{
+  width:20px; height:20px; border-radius:var(--r-sm); flex:0 0 auto;
+  background:linear-gradient(145deg, var(--primary), color-mix(in srgb, var(--primary) 55%, #123));
+  display:grid; place-items:center; color:var(--primary-fg); font-size:11px; font-weight:700;
+}
+.brand-name{font-size:var(--fs-md); font-weight:600; letter-spacing:.2px;}
+.brand-sub{font-size:var(--fs-sm); color:var(--faint);}
+.titlebar .spacer{flex:1;}
+.win-actions{display:flex; align-items:center; gap:var(--sp-1);}
+.icon-btn{
+  width:30px; height:28px; display:grid; place-items:center; border-radius:var(--r-sm);
+  color:var(--muted); transition:background var(--dur) ease, color var(--dur) ease;
+}
+.icon-btn:hover{background:var(--surface-2); color:var(--fg);}
+.icon-btn.close:hover{background:var(--danger); color:#fff;}
+.icon-btn svg{width:15px; height:15px;}
+
+/* ============================================================
+   Generic controls
+   ============================================================ */
+.btn{
+  height:30px; padding:0 var(--sp-4); display:inline-flex; align-items:center; gap:var(--sp-3);
+  border-radius:var(--r-md); border:1px solid var(--border-strong); background:var(--surface);
+  color:var(--fg); font-size:var(--fs-md); white-space:nowrap;
+  transition:background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease;
+}
+.btn:hover{background:var(--surface-2);}
+.btn:active{background:var(--elevated);}
+.btn:focus-visible{outline:2px solid var(--primary); outline-offset:1px;}
+.btn.ghost{border-color:transparent; background:transparent; color:var(--muted);}
+.btn.ghost:hover{background:var(--surface-2); color:var(--fg);}
+.btn.primary{
+  background:var(--primary); border-color:var(--primary); color:var(--primary-fg); font-weight:600;
+}
+.btn.primary:hover{background:var(--primary-hover); border-color:var(--primary-hover);}
+.btn.danger{background:var(--danger); border-color:var(--danger); color:#fff; font-weight:600;}
+.btn.danger:hover{background:var(--danger-hover); border-color:var(--danger-hover);}
+.btn.lg{height:36px; padding:0 var(--sp-5); font-size:var(--fs-lg);}
+.btn.sm{height:26px; padding:0 var(--sp-3); font-size:var(--fs-sm);}
+.btn[disabled]{opacity:.45; pointer-events:none;}
+.btn svg{width:15px; height:15px;}
+
+.chip{
+  height:26px; padding:0 var(--sp-3); display:inline-flex; align-items:center; gap:6px;
+  border-radius:var(--r-sm); border:1px solid var(--border-strong); background:transparent;
+  color:var(--muted); font-size:var(--fs-sm); white-space:nowrap;
+  transition:all var(--dur) ease;
+}
+.chip:hover{background:var(--surface-2); color:var(--fg);}
+.chip.on{background:var(--primary-soft); border-color:color-mix(in srgb, var(--primary) 45%, transparent); color:var(--fg);}
+.chip .ord{
+  width:15px; height:15px; border-radius:3px; display:grid; place-items:center;
+  background:var(--surface-2); color:var(--faint); font-size:10px; font-variant-numeric:tabular-nums;
+}
+.chip.on .ord{background:var(--primary); color:var(--primary-fg);}
+.chip .dot-on{width:5px;height:5px;border-radius:50%;background:var(--success);} 
+.chip.off .dot-on{display:none;}
+
+.tag{
+  display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 var(--sp-3);
+  border-radius:var(--r-sm); background:var(--surface-2); color:var(--muted); font-size:var(--fs-xs);
+}
+.tag .x{color:var(--faint); padding:0 1px; border-radius:2px;}
+.tag .x:hover{color:var(--danger); background:var(--danger-soft);}
+
+.badge{
+  display:inline-flex; align-items:center; gap:5px; height:20px; padding:0 7px;
+  border-radius:3px; font-size:var(--fs-xs); background:var(--surface-2); color:var(--muted);
+  white-space:nowrap;
+}
+.badge.keep{background:var(--success-soft); color:var(--success);}
+.badge.del{background:var(--danger-soft); color:var(--danger);}
+.badge.neutral{background:var(--surface-2);}
+
+.kbd{
+  display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 4px;
+  border-radius:3px; border:1px solid var(--border-strong); border-bottom-width:2px;
+  font-family:var(--mono); font-size:10px; color:var(--muted); background:var(--surface-2);
+}
+
+/* ============================================================
+   View: setup
+   ============================================================ */
+.view{flex:1; min-height:0; display:flex; flex-direction:column;}
+.setup-wrap{flex:1; overflow:auto; padding:var(--sp-7) var(--sp-6);}
+.setup-grid{max-width:1080px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:var(--sp-6);}
+.page-title{font-size:var(--fs-2xl); font-weight:650; letter-spacing:-.2px; margin:0 0 var(--sp-2);}
+.page-sub{color:var(--muted); margin:0; font-size:var(--fs-md);}
+/* 页头独立成块并定高：两张页面的卡片必须从同一条基线开始，否则切页会跳 */
+.page-head{
+  max-width:1080px; margin:0 auto var(--sp-5); min-height:104px;
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start;
+}
+.page-head .page-title{margin-bottom:var(--sp-2);}
+.page-head .cfg-note{margin-top:var(--sp-3);}
+
+.card{background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg);}
+.card-head{display:flex; align-items:center; justify-content:space-between; padding:var(--sp-4) var(--sp-5); border-bottom:1px solid var(--border);}
+.card-title{font-size:var(--fs-md); font-weight:600;}
+.card-body{padding:var(--sp-4) var(--sp-5);}
+
+.dropzone{
+  border:1px dashed var(--border-strong); border-radius:var(--r-md);
+  padding:var(--sp-5); display:flex; align-items:center; gap:var(--sp-4);
+  background:var(--surface-2); color:var(--muted);
+  transition:border-color var(--dur) ease, background var(--dur) ease;
+}
+.dropzone:hover{border-color:var(--primary); background:var(--primary-soft); color:var(--fg);}
+.dropzone svg{width:26px; height:26px; color:var(--primary); flex:0 0 auto;}
+.dropzone b{display:block; color:var(--fg); font-weight:600; font-size:var(--fs-md); margin-bottom:2px;}
+.dropzone span{font-size:var(--fs-sm);}
+
+.loc-list{display:flex; flex-direction:column; gap:var(--sp-1); margin-top:var(--sp-4);}
+.loc-row{display:flex; align-items:center; gap:var(--sp-4); padding:var(--sp-3) var(--sp-3); border-radius:var(--r-md);}
+.loc-row:hover{background:var(--surface-2);}
+.loc-ico{width:28px; height:28px; border-radius:var(--r-sm); background:var(--surface-2); display:grid; place-items:center; color:var(--muted); flex:0 0 auto;}
+.loc-ico svg{width:15px; height:15px;}
+.loc-main{min-width:0; flex:1;}
+.loc-path{font-size:var(--fs-md); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.loc-meta{font-size:var(--fs-sm); color:var(--faint);}
+.loc-row .btn{opacity:0; transition:opacity var(--dur) ease;}
+.loc-row:hover .btn{opacity:1;}
+
+.opt-grid{display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-4) var(--sp-5);}
+.opt-grid .full{grid-column:1/-1;}
+.seg{display:flex; gap:2px; background:var(--surface-2); padding:2px; border-radius:var(--r-md);}
+.seg > button{flex:1; height:26px; border-radius:var(--r-sm); font-size:var(--fs-sm); color:var(--muted); cursor:pointer; transition:color var(--dur), background var(--dur); white-space:nowrap; padding:0 8px;}
+#cmp-modes{flex:0 0 auto;}
+#cmp-modes > button{flex:0 0 auto; padding:0 12px;}
+.seg > button:hover{color:var(--fg);}
+.seg > button.on{background:var(--surface); color:var(--fg); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.18);}
+.field{display:flex; flex-direction:column; gap:6px;}
+.field label{font-size:var(--fs-sm); color:var(--muted);}
+.select{
+  height:30px; display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3);
+  padding:0 var(--sp-3); border:1px solid var(--border-strong); border-radius:var(--r-md);
+  background:var(--surface); font-size:var(--fs-md);
+}
+.select:hover{border-color:var(--faint);}
+.select svg{width:14px; height:14px; color:var(--muted);}
+
+.switch-row{display:flex; align-items:center; justify-content:space-between; gap:var(--sp-4); padding:var(--sp-3) 0;}
+.switch{width:34px; height:19px; border-radius:99px; background:var(--border-strong); position:relative; transition:background var(--dur) ease; flex:0 0 auto;}
+.switch::after{content:""; position:absolute; top:2px; left:2px; width:15px; height:15px; border-radius:50%; background:#fff; transition:transform var(--dur) ease; box-shadow:0 1px 2px rgba(0,0,0,.3);}
+.switch.on{background:var(--primary);}
+.switch.on::after{transform:translateX(15px);}
+
+.est{display:flex; flex-direction:column; gap:var(--sp-4);}
+.est-row{display:flex; align-items:baseline; justify-content:space-between; gap:var(--sp-4);}
+.est-label{font-size:var(--fs-sm); color:var(--muted);}
+.est-value{font-size:var(--fs-md); font-weight:600;}
+.est-note{margin-top:var(--sp-2); padding-top:var(--sp-4); border-top:1px solid var(--border); font-size:var(--fs-sm); color:var(--faint); line-height:1.6;}
+.vline{display:flex; flex-direction:column; gap:var(--sp-4);}
+
+/* ============================================================
+   View: scanning
+   ============================================================ */
+.scan-wrap{flex:1; display:grid; place-items:start center; padding:var(--sp-6); overflow:auto;}
+.scan-panel{width:min(1120px,100%);}
+.scan-top{display:flex; align-items:flex-start; justify-content:space-between; gap:var(--sp-6);}
+.scan-cols{display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:var(--sp-5); align-items:start; margin-top:var(--sp-5);}
+.scan-total{margin-top:var(--sp-4);}
+.scan-total-line{display:flex; align-items:baseline; gap:var(--sp-3); margin-top:var(--sp-3);}
+.scan-total-line .pct{font-size:var(--fs-2xl); font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.02em;}
+.scan-total-line .small{font-size:var(--fs-sm); color:var(--muted); font-variant-numeric:tabular-nums;}
+.bar.lg{height:6px;}
+
+/* 阶段行：可审计的台账，不是只有一根条 */
+.stg{display:grid; grid-template-columns:20px minmax(0,1fr) auto; gap:var(--sp-3) var(--sp-3); align-items:center; padding:var(--sp-3) var(--sp-3); border-radius:var(--r-md);}
+.stg + .stg{margin-top:2px;}
+.stg.on{background:var(--surface-2);}
+.stg-idx{
+  width:20px; height:20px; border-radius:99px; display:grid; place-items:center;
+  font-size:10px; border:1px solid var(--border-strong); color:var(--faint); font-variant-numeric:tabular-nums;
+}
+.stg.done .stg-idx{background:var(--success); border-color:var(--success); color:#fff;}
+.stg.on .stg-idx{border-color:var(--primary); color:var(--primary);}
+.stg-name{font-size:var(--fs-md); display:flex; align-items:center; gap:var(--sp-3);}
+.stg.on .stg-name{font-weight:600;}
+.stg.done .stg-name{color:var(--muted);}
+.stg-tag{font-size:var(--fs-xs); color:var(--faint); border:1px solid var(--border-strong); border-radius:99px; padding:0 6px; line-height:16px;}
+.stg-n{font-size:var(--fs-sm); color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap;}
+.stg-sub{grid-column:2/-1; font-size:var(--fs-xs); color:var(--faint); font-family:var(--mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stg-bar{grid-column:2/-1; height:3px; border-radius:99px; background:var(--surface-2); overflow:hidden;}
+.stg.on .stg-bar{background:rgba(127,127,127,.18);}
+.stg-bar > i{display:block; height:100%; width:0%; background:var(--primary); border-radius:99px; transition:width 200ms linear;}
+.stg.done .stg-bar > i{background:var(--success);}
+
+/* 右栏：吞吐与产出 */
+.dev-row{display:flex; align-items:center; gap:var(--sp-3); padding:5px 0; font-size:var(--fs-sm); border-top:1px solid var(--border);}
+.dev-row:first-of-type{border-top:none;}
+.dev-name{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.dev-medal{font-size:var(--fs-xs); color:var(--faint);}
+.dev-rate{font-variant-numeric:tabular-nums; color:var(--fg);}
+.dev-q{font-size:var(--fs-xs); color:var(--faint); font-variant-numeric:tabular-nums; flex:0 0 auto;}
+.spark{display:flex; align-items:flex-end; gap:2px; height:30px; margin-top:var(--sp-3);}
+.spark > i{flex:1; min-height:2px; background:var(--primary); opacity:.5; border-radius:1px; transition:height 180ms linear;}
+.spark > i.hot{opacity:.9;}
+.log{display:flex; flex-direction:column; gap:5px; max-height:132px; overflow:auto; margin-top:var(--sp-2);}
+.log-row{display:flex; gap:var(--sp-3); font-size:var(--fs-xs); color:var(--muted); line-height:1.45;}
+.log-row .t{color:var(--faint); font-variant-numeric:tabular-nums; flex:0 0 auto;}
+.log-row.warn{color:var(--warn);}
+.stat3{display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-3) var(--sp-4);}
+.stat3 .k{font-size:var(--fs-xs); color:var(--faint);}
+.stat3 .v{font-size:var(--fs-lg); font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.01em;}
+.scan-foot{
+  position:sticky; bottom:0; display:flex; align-items:center; gap:var(--sp-5);
+  margin-top:var(--sp-5); padding:var(--sp-4) var(--sp-5); background:var(--elevated);
+  border:1px solid var(--border); border-radius:var(--r-lg); font-size:var(--fs-sm); color:var(--muted);
+}
+.scan-foot b{color:var(--fg); font-variant-numeric:tabular-nums;}
+.scan-foot .grow{flex:1;}
+
+/* 文件流水：扫描时"到底在扫哪些文件" */
+.feed{height:236px; overflow:auto; padding:0 var(--sp-3) var(--sp-3);}
+.feed-row{display:grid; grid-template-columns:14px minmax(0,1fr) auto; gap:var(--sp-3); align-items:center; padding:3px var(--sp-2); border-radius:var(--r-sm); font-size:var(--fs-sm);}
+.feed-row:hover{background:var(--surface-2);}
+.feed-row .st{width:7px; height:7px; border-radius:99px; background:var(--border-strong); margin-left:3px;}
+.feed-row.cand .st{background:var(--primary);}
+.feed-row.skip .st{background:var(--warn);}
+.feed-row.fail .st{background:var(--danger);}
+.feed-row.uniq .st{background:var(--border-strong);}
+.feed-row .p{min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--muted); font-size:var(--fs-xs); font-family:var(--mono); direction:rtl; text-align:left;}
+.feed-row.cand .p{color:var(--fg);}
+.feed-row .sz{font-size:var(--fs-xs); color:var(--faint); font-variant-numeric:tabular-nums;}
+.feed-head{position:sticky; top:0; display:flex; align-items:center; gap:var(--sp-2); padding:0 var(--sp-3) var(--sp-2); background:var(--surface);}
+.seg.sm{display:inline-flex; gap:2px; background:var(--surface-2); padding:2px; border-radius:var(--r-sm);}
+.seg.sm > button{height:20px; padding:0 var(--sp-3); border-radius:2px; font-size:var(--fs-xs); color:var(--faint); cursor:pointer;}
+.seg.sm > button.on{background:var(--surface); color:var(--fg); font-weight:600;}
+
+/* 边扫边看：结果视图顶部的进度 dock */
+.dock{flex:0 0 auto; display:flex; align-items:center; gap:var(--sp-4); height:38px; padding:0 var(--sp-5); background:var(--primary-soft); border-bottom:1px solid var(--border); font-size:var(--fs-sm); color:var(--fg);}
+.dock .dbar{width:180px; height:3px; border-radius:99px; background:rgba(127,127,127,.28); overflow:hidden;}
+.dock .dbar > i{display:block; height:100%; width:0%; background:var(--primary);}
+.dock .dphase{font-variant-numeric:tabular-nums; color:var(--muted);}
+.dock .grow{flex:1;}
+.icon-btn[disabled]{opacity:.35; pointer-events:none;}
+
+/* 诊断条：结果比预期少的时候必须解释原因 */
+.diag{flex:0 0 auto; margin:var(--sp-4) var(--sp-5) 0; padding:var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-5);
+  border:1px solid var(--border); border-left:3px solid var(--warn); border-radius:var(--r-md); background:var(--surface);}
+.diag.empty{border-left-color:var(--danger);}
+.diag.ok{border-left-color:var(--success);}
+.diag-head{display:flex; align-items:baseline; gap:var(--sp-3); font-size:var(--fs-md); font-weight:600;}
+.diag-head .x{margin-left:auto; color:var(--faint); cursor:pointer; font-weight:400;}
+.diag-sub{margin-top:2px; font-size:var(--fs-sm); color:var(--muted);}
+.diag-rows{display:flex; flex-direction:column; gap:5px; margin-top:var(--sp-3);}
+.diag-row{display:flex; align-items:baseline; gap:var(--sp-3); font-size:var(--fs-sm); color:var(--muted);}
+.diag-row .n{min-width:82px; color:var(--fg); font-weight:600; font-variant-numeric:tabular-nums;}
+.diag-row .why{color:var(--faint); font-size:var(--fs-xs);}
+.diag-acts{display:flex; gap:var(--sp-3); margin-top:var(--sp-4);}
+.pv-row.hash .v{font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:-.01em;}
+
+
+/* ============================================================
+   View: results
+   ============================================================ */
+.rtoolbar{
+  flex:0 0 auto; height:46px; display:flex; align-items:center; gap:var(--sp-4);
+  padding:0 var(--sp-5); border-bottom:1px solid var(--border); background:var(--surface);
+}
+.tabs{display:flex; gap:2px; background:var(--surface-2); padding:2px; border-radius:var(--r-md);}
+.tab{height:26px; padding:0 var(--sp-4); display:flex; align-items:center; gap:6px; border-radius:var(--r-sm); font-size:var(--fs-md); color:var(--muted);}
+.tab:hover{color:var(--fg);}
+.tab.active{background:var(--surface); color:var(--fg); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.18);}
+.tab .n{font-size:var(--fs-xs); color:var(--faint); font-variant-numeric:tabular-nums;}
+.tab.active .n{color:var(--muted);}
+.search{
+  margin-left:auto; height:28px; width:230px; display:flex; align-items:center; gap:6px;
+  padding:0 var(--sp-3); border-radius:var(--r-md); background:var(--surface-2); border:1px solid transparent;
+}
+.search:focus-within{border-color:var(--primary); background:var(--surface);}
+.search svg{width:14px; height:14px; color:var(--faint);}
+.search input{flex:1; min-width:0; background:none; border:none; outline:none; color:var(--fg); font-size:var(--fs-md);}
+.search input::placeholder{color:var(--faint);}
+
+.rulesbar{
+  flex:0 0 auto; display:flex; align-items:center; gap:var(--sp-3); flex-wrap:wrap;
+  padding:var(--sp-3) var(--sp-5); border-bottom:1px solid var(--border); background:var(--bg);
+}
+.rulesbar .label{font-size:var(--fs-sm); color:var(--muted); display:flex; align-items:center; gap:5px;}
+.rulesbar .sep{width:1px; height:16px; background:var(--border);}
+.rulesbar .sel-tags{display:flex; gap:var(--sp-2); align-items:center; flex-wrap:wrap;}
+.protect-wrap{position:relative; display:flex; align-items:center;}
+.popover{
+  position:absolute; top:calc(100% + 6px); left:0; z-index:40; width:330px;
+  background:var(--elevated); border:1px solid var(--border-strong); border-radius:var(--r-lg);
+  box-shadow:var(--shadow-pop); padding:var(--sp-2); max-height:316px; overflow:auto;
+}
+.pop-head{padding:6px var(--sp-3) 8px; font-size:var(--fs-xs); color:var(--faint); line-height:1.5;}
+.pop-row{display:flex; align-items:center; gap:var(--sp-3); width:100%; padding:6px var(--sp-3); border-radius:var(--r-sm); text-align:left;}
+.pop-row:hover{background:var(--surface-2);}
+.pop-row .fp{flex:1; min-width:0; font-size:var(--fs-sm); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; direction:rtl; text-align:left;}
+.pop-row .fc{font-size:var(--fs-xs); color:var(--faint); font-variant-numeric:tabular-nums; flex:0 0 auto;}
+.pop-check{
+  width:14px; height:14px; border-radius:3px; border:1px solid var(--border-strong);
+  display:grid; place-items:center; font-size:9px; color:var(--primary-fg); flex:0 0 auto;
+}
+.pop-row.on .pop-check{background:var(--primary); border-color:var(--primary);}
+.pop-empty{padding:var(--sp-4) var(--sp-3); font-size:var(--fs-sm); color:var(--faint); text-align:center;}
+
+.rgrid{flex:1; min-height:0; display:grid; grid-template-columns:308px minmax(0,1fr) 372px;}
+
+/* groups */
+.groups{border-right:1px solid var(--border); display:flex; flex-direction:column; min-height:0; background:var(--surface); position:relative;}
+.groups-head{padding:var(--sp-3) var(--sp-4); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;}
+.groups-head .t{font-size:var(--fs-sm); color:var(--muted);}
+.groups-list{flex:1; overflow:auto; padding:var(--sp-2);}
+.grow{
+  display:flex; align-items:center; gap:var(--sp-3); padding:6px; border-radius:var(--r-md);
+  transition:background var(--dur) ease; width:100%; text-align:left;
+}
+.grow:hover{background:var(--surface-2);}
+.grow.active{background:var(--sel); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent);}
+.gthumb{
+  width:44px; height:44px; border-radius:var(--r-sm); overflow:hidden; flex:0 0 auto;
+  background:var(--surface-2); display:grid; place-items:center; position:relative;
+}
+.gthumb img{width:100%; height:100%; object-fit:cover; display:block;}
+.gthumb .cnt{
+  position:absolute; right:2px; bottom:2px; min-width:14px; height:14px; padding:0 3px;
+  border-radius:3px; background:rgba(0,0,0,.62); color:#fff; font-size:9px; display:grid; place-items:center;
+}
+.gmain{min-width:0; flex:1;}
+.gname{font-size:var(--fs-md); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.25;}
+.grow.active .gname{color:var(--fg-strong); font-weight:600;}
+.gmeta{font-size:var(--fs-xs); color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.gsize{font-size:var(--fs-sm); color:var(--muted); font-variant-numeric:tabular-nums; flex:0 0 auto;}
+.groups-foot{padding:var(--sp-3) var(--sp-4); border-top:1px solid var(--border); font-size:var(--fs-xs); color:var(--faint);}
+
+/* files */
+.files{min-width:0; display:flex; flex-direction:column; min-height:0; background:var(--bg);}
+.files-head{padding:var(--sp-4) var(--sp-5); border-bottom:1px solid var(--border); display:flex; align-items:flex-start; gap:var(--sp-4);}
+.files-title{font-size:var(--fs-lg); font-weight:600; line-height:1.3;}
+.files-meta{font-size:var(--fs-sm); color:var(--muted); margin-top:2px;}
+.files-head .ops{margin-left:auto; display:flex; gap:var(--sp-2); align-items:center;}
+.files-scroll{flex:1; overflow:auto; padding:var(--sp-4) var(--sp-5);}
+.tiles{display:grid; grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); gap:var(--sp-4);}
+
+.tile{
+  border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; background:var(--surface);
+  text-align:left; position:relative; transition:border-color var(--dur) ease, background var(--dur) ease;
+}
+.tile:hover{border-color:var(--border-strong);}
+.tile.focused{border-color:var(--primary); box-shadow:0 0 0 1px var(--primary);}
+.tile.mark-del{background:color-mix(in srgb, var(--danger) 7%, var(--surface)); border-color:color-mix(in srgb, var(--danger) 40%, var(--border));}
+.tile.mark-del .thumb img{opacity:.45; filter:grayscale(.25);}
+.tile.mark-keep{border-color:color-mix(in srgb, var(--success) 42%, var(--border));}
+.thumb{
+  aspect-ratio:4/3; background:var(--checker); display:grid; place-items:center; overflow:hidden; position:relative;
+}
+.thumb img{width:100%; height:100%; object-fit:cover; display:block;}
+.thumb .ext{
+  font-family:var(--mono); font-size:var(--fs-lg); color:var(--faint); letter-spacing:.5px;
+}
+.thumb .flag{position:absolute; top:6px; left:6px;}
+.thumb .rank{
+  position:absolute; top:6px; right:6px; width:18px; height:18px; border-radius:50%;
+  background:rgba(0,0,0,.55); color:#fff; font-size:10px; display:grid; place-items:center;
+  font-variant-numeric:tabular-nums;
+}
+.tile-body{padding:var(--sp-3) var(--sp-3) var(--sp-3); display:flex; flex-direction:column; gap:3px;}
+.tile-name{font-size:var(--fs-sm); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.tile-path{font-size:var(--fs-xs); color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; direction:rtl; text-align:left;}
+.tile-sub{display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2); margin-top:2px;}
+.tile-sub .s{font-size:var(--fs-xs); color:var(--muted); font-variant-numeric:tabular-nums;}
+.tile-toggle{
+  height:20px; padding:0 6px; border-radius:3px; font-size:var(--fs-xs);
+  border:1px solid transparent; background:var(--surface-2); color:var(--muted);
+}
+.tile-toggle:hover{border-color:var(--border-strong); color:var(--fg);}
+.tile-toggle.keep{background:var(--success-soft); color:var(--success);}
+.tile-toggle.del{background:var(--danger-soft); color:var(--danger);}
+
+.empty{
+  border:1px dashed var(--border-strong); border-radius:var(--r-lg); padding:var(--sp-7);
+  display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); color:var(--muted); text-align:center;
+}
+.empty b{color:var(--fg); font-size:var(--fs-md);}
+
+/* preview */
+.preview{border-left:1px solid var(--border); display:flex; flex-direction:column; min-height:0; background:var(--surface);}
+.pv-head{padding:var(--sp-3) var(--sp-4); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3);}
+.pv-head .t{font-size:var(--fs-sm); color:var(--muted);}
+.pv-stage{background:var(--checker); display:grid; place-items:center; padding:var(--sp-4); min-height:220px;}
+.pv-stage img{max-width:100%; max-height:260px; object-fit:contain; border-radius:var(--r-sm); display:block; box-shadow:0 8px 24px rgba(0,0,0,.28);}
+.pv-stage .ext{font-family:var(--mono); color:var(--faint); font-size:var(--fs-xl);}
+.pv-body{padding:var(--sp-4); display:flex; flex-direction:column; gap:var(--sp-3); overflow:auto;}
+.pv-name{font-size:var(--fs-md); font-weight:600; word-break:break-all;}
+.pv-path{font-size:var(--fs-xs); color:var(--muted); font-family:var(--mono); word-break:break-all; line-height:1.5;}
+.pv-rows{display:flex; flex-direction:column; gap:6px; border-top:1px solid var(--border); padding-top:var(--sp-3);}
+.pv-row{display:flex; align-items:baseline; justify-content:space-between; gap:var(--sp-4); font-size:var(--fs-sm);}
+.pv-row .k{color:var(--faint);}
+.pv-row .v{font-variant-numeric:tabular-nums;}
+.pv-actions{display:flex; gap:var(--sp-2); margin-top:var(--sp-2);}
+.pv-note{
+  margin-top:auto; padding:var(--sp-3) var(--sp-4); border-top:1px solid var(--border);
+  font-size:var(--fs-xs); color:var(--faint); line-height:1.6;
+}
+
+/* action bar */
+.actionbar{
+  flex:0 0 auto; height:56px; display:flex; align-items:center; gap:var(--sp-4);
+  padding:0 var(--sp-5); border-top:1px solid var(--border); background:var(--surface);
+}
+/* 统计区也定宽：数字从 18 变 180 时不能把右侧按钮推来推去 */
+.ab-summary{flex:0 1 336px; display:flex; align-items:baseline; gap:var(--sp-3); min-width:0; overflow:hidden; white-space:nowrap;}
+.ab-keep,.ab-del,.ab-sub{font-variant-numeric:tabular-nums;}
+.ab-keep{color:var(--success); font-size:var(--fs-md); font-weight:600;}
+.ab-del{color:var(--danger); font-size:var(--fs-md); font-weight:600;}
+.ab-sub{font-size:var(--fs-sm); color:var(--faint);}
+.ab-right{margin-left:auto; display:flex; align-items:center; gap:var(--sp-3);}
+/* 改判痕迹：固定宽度槽位，出现/消失都不会挪动别的元素。
+   它原来挂在规则栏右侧（margin-left:auto），一出现就把整排芯片推开，这就是抖动来源。 */
+.ab-ovs{flex:0 1 178px; min-width:0; height:28px; display:flex; align-items:center; overflow:hidden;}
+.ab-ovs .idle{font-size:var(--fs-sm); color:var(--faint); white-space:nowrap;}
+.ab-ovs .ovs{
+  display:inline-flex; align-items:center; gap:6px; max-width:100%; height:24px;
+  padding:0 9px 0 5px; border-radius:12px; cursor:pointer; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis;
+  border:1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  background:color-mix(in srgb, var(--warn) 13%, transparent);
+  color:var(--fg); font-size:var(--fs-sm);
+}
+.ab-ovs .ovs:hover{border-color:var(--warn);}
+.ab-ovs .ovs .bang{
+  flex:0 0 14px; width:14px; height:14px; border-radius:50%;
+  background:var(--warn); color:#1a1206; font-size:10px; font-weight:700;
+  display:flex; align-items:center; justify-content:center;
+}
+
+/* ============================================================
+   Shell: NavigationView（WinUI 的 LeftCompact：56px 图标条，可展开）
+   ============================================================ */
+.body{flex:1; min-height:0; display:flex; overflow:hidden;}
+.body > .view{flex:1; min-width:0;}
+
+.rail{
+  flex:0 0 56px; width:56px; display:flex; flex-direction:column; align-items:stretch;
+  gap:2px; padding:var(--sp-2) var(--sp-2) var(--sp-3);
+  border-right:1px solid var(--border); background:var(--surface);
+  transition:width var(--dur) ease, flex-basis var(--dur) ease; overflow:hidden;
+}
+.rail.wide{flex-basis:186px; width:186px;}
+.rail-hamb{
+  height:32px; flex:0 0 32px; display:flex; align-items:center; gap:10px;
+  padding:0 8px; border-radius:var(--r-sm); color:var(--muted);
+}
+.rail-hamb:hover{background:var(--surface-2); color:var(--fg);}
+.rail-hamb svg{width:15px; height:15px; flex:0 0 15px;}
+.rail-hamb span{font-size:var(--fs-md); font-weight:600; white-space:nowrap;}
+.rail-items{display:flex; flex-direction:column; gap:2px; margin-top:var(--sp-3);}
+.rail-item{
+  position:relative; height:34px; display:flex; align-items:center; gap:10px;
+  padding:0 8px; border-radius:var(--r-sm); color:var(--muted);
+  transition:background var(--dur) ease, color var(--dur) ease;
+}
+.rail-item:hover{background:var(--surface-2); color:var(--fg);}
+/* 选中态用自身表面填充 + 主色图标，不加左侧竖条 */
+.rail-item.on{background:var(--surface-2); color:var(--fg);}
+.rail-item.on .ri-ico{color:var(--primary);}
+.rail-item .ri-ico{width:16px; height:16px; flex:0 0 16px; display:grid; place-items:center;}
+.rail-item .ri-ico svg{width:16px; height:16px;}
+.rail-item .ri-label{font-size:var(--fs-sm); white-space:nowrap; flex:1; text-align:left;}
+.rail-item .ri-state{font-size:10px; flex:0 0 auto; color:var(--faint);}
+.rail-item .ri-state.done{color:var(--success);}
+.rail-item .ri-state.doing{color:var(--primary);}
+.rail-item .ri-dot{
+  position:absolute; top:5px; left:21px; width:6px; height:6px; border-radius:50%;
+  background:var(--warn); box-shadow:0 0 0 2px var(--surface);
+}
+.rail:not(.wide) .ri-label,
+.rail:not(.wide) .ri-state,
+.rail:not(.wide) .rail-foot .rail-note{display:none;}
+.rail-foot{margin-top:auto; display:flex; flex-direction:column; gap:var(--sp-2);}
+.rail-foot .rail-note{font-size:var(--fs-xs); color:var(--faint); padding:0 8px; line-height:1.5;}
+
+/* 配置过期后的"结果已过期"提示条 */
+.cfg-note{
+  display:inline-flex; align-items:center; gap:6px; margin-top:var(--sp-3);
+  padding:3px 9px; border-radius:var(--r-sm); background:var(--surface-2);
+  font-size:var(--fs-sm); color:var(--muted);
+}
+.cfg-note.warn{background:color-mix(in srgb, var(--warn) 14%, transparent); color:var(--warn);}
+.stale{
+  flex:0 0 auto; display:flex; align-items:center; gap:var(--sp-3);
+  padding:8px var(--sp-5);
+  border-bottom:1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  background:color-mix(in srgb, var(--warn) 12%, transparent);
+}
+.stale .ico{width:16px; height:16px; flex:0 0 16px; color:var(--warn);}
+.stale .t{font-weight:600; font-size:var(--fs-sm);}
+.stale .sub{font-size:var(--fs-sm); color:var(--muted);}
+.stale .acts{margin-left:auto; display:flex; gap:var(--sp-2);}
+
+/* 缓存页：条形对比 + 三列明细 */
+.bar-cmp{display:flex; flex-direction:column; gap:8px; margin-top:var(--sp-3);}
+.bar-cmp .row{display:flex; align-items:center; gap:var(--sp-3);}
+.bar-cmp .lab{flex:0 0 76px; font-size:var(--fs-sm); color:var(--muted);}
+.bar-cmp .track{flex:1; height:8px; border-radius:4px; background:var(--surface-2); overflow:hidden;}
+.bar-cmp .fill{height:100%; border-radius:4px; background:var(--primary);}
+.bar-cmp .fill.slow{background:var(--warn);}
+.bar-cmp .val{flex:0 0 92px; text-align:right; font-size:var(--fs-sm); font-variant-numeric:tabular-nums;}
+.tri{display:flex; align-items:baseline; gap:var(--sp-3); padding:6px 0; border-bottom:1px dashed var(--border); font-size:var(--fs-sm);}
+.tri:last-child{border-bottom:0;}
+.tri .n{flex:0 0 96px; text-align:right; font-variant-numeric:tabular-nums; color:var(--fg);}
+.tri .k{flex:0 0 210px; color:var(--muted);}
+.tri .d{color:var(--faint); flex:1;}
+
+/* ============================================================
+   排序菜单（组列表表头）
+   ============================================================ */
+.sortbtn{
+  display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 6px;
+  border-radius:var(--r-sm); color:var(--muted); font-size:var(--fs-sm);
+}
+.sortbtn:hover{background:var(--surface-2); color:var(--fg);}
+.sortbtn svg{width:13px; height:13px;}
+.sortmenu{
+  position:absolute; top:36px; left:var(--sp-3); right:var(--sp-3); z-index:30;
+  padding:var(--sp-1); border:1px solid var(--border); border-radius:var(--r-md);
+  background:var(--elevated); box-shadow:0 8px 24px rgba(0,0,0,.34);
+}
+.sortmenu button{
+  width:100%; height:30px; display:flex; align-items:center; gap:var(--sp-3);
+  padding:0 8px; border-radius:var(--r-sm); color:var(--fg); font-size:var(--fs-sm);
+}
+.sortmenu button:hover{background:var(--surface-2);}
+.sortmenu button i{margin-left:auto; font-style:normal; color:var(--primary); font-size:var(--fs-xs);}
+.sortmenu button.cur{color:var(--fg);}
+
+/* ============================================================
+   对比视图：拖动分割线 / 并排 / 差异
+   ============================================================ */
+.cmp{position:fixed; inset:0; z-index:60; display:flex; flex-direction:column; background:var(--bg);}
+.cmp-bar{
+  height:48px; flex:0 0 48px; display:flex; align-items:center; gap:var(--sp-4);
+  padding:0 var(--sp-5); border-bottom:1px solid var(--border); background:var(--surface);
+}
+.cmp-title{font-size:var(--fs-md); font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.cmp-title span{font-weight:400; color:var(--faint); font-size:var(--fs-sm); margin-left:var(--sp-3);}
+.cmp-hint{margin-left:auto; font-size:var(--fs-sm); color:var(--faint); white-space:nowrap;}
+.cmp-stage{position:relative; flex:1; min-height:0; overflow:hidden; background:#08090b; cursor:ew-resize;}
+.cmp-layer{position:absolute; inset:0; display:grid; place-items:center;}
+.cmp-layer img{max-width:100%; max-height:100%; object-fit:contain; user-select:none; -webkit-user-drag:none;}
+.cmp-layer .noimg{
+  width:min(60%,520px); aspect-ratio:4/3; display:grid; place-items:center; border-radius:var(--r-lg);
+  border:1px dashed var(--border); color:var(--faint); font-size:var(--fs-lg); letter-spacing:1px;
+}
+.cmp-over{clip-path:inset(0 50% 0 0);}
+/* 样张 B 侧故意加一点色偏与缩放，否则"重复文件内容相同"时拖动看不出分界 */
+.cmp-over img{filter:saturate(1.14) brightness(1.04) hue-rotate(-4deg); transform:scale(1.035);}
+.cmp-handle{
+  position:absolute; top:0; bottom:0; left:50%; width:2px; background:var(--primary);
+  transform:translateX(-1px); pointer-events:none;
+}
+.cmp-handle span{
+  position:absolute; top:50%; left:50%; width:34px; height:34px; margin:-17px 0 0 -17px;
+  border-radius:50%; background:var(--primary); color:var(--primary-fg);
+  display:grid; place-items:center; box-shadow:0 3px 12px rgba(0,0,0,.5); font-size:12px;
+}
+.cmp-tag{
+  position:absolute; top:12px; max-width:42%; padding:3px 9px; border-radius:var(--r-sm);
+  background:rgba(0,0,0,.62); color:#fff; font-size:var(--fs-xs);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.cmp-tag.left{left:12px;}
+.cmp-tag.right{right:12px;}
+.cmp-samples{
+  position:absolute; left:12px; bottom:10px; font-size:var(--fs-xs); color:rgba(255,255,255,.5);
+}
+/* 并排 */
+.cmp-grid{flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; gap:2px; background:var(--border);}
+.cmp-grid .cell{position:relative; background:#08090b; display:grid; place-items:center; overflow:hidden;}
+.cmp-grid .cell img{max-width:100%; max-height:100%; object-fit:contain;}
+.cmp-grid .cell .noimg{width:50%; aspect-ratio:4/3; display:grid; place-items:center; border:1px dashed var(--border); border-radius:var(--r-lg); color:var(--faint);}
+.cmp-grid .cell .lab{
+  position:absolute; left:10px; top:10px; padding:2px 8px; border-radius:var(--r-sm);
+  background:rgba(0,0,0,.62); color:#fff; font-size:var(--fs-xs);
+}
+/* 差异（近似：真实现为逐像素减） */
+.cmp-stage.mode-diff{cursor:default;}
+.cmp-stage.mode-diff .cmp-over{clip-path:none; mix-blend-mode:difference;}
+.cmp-stage.mode-diff .cmp-over img{filter:none; transform:none;}
+.cmp-stage.mode-diff .cmp-handle,
+.cmp-stage.mode-diff .cmp-tag,
+.cmp-stage.mode-diff .cmp-samples{display:none;}
+/* 底部缩略条 */
+.cmp-strip{flex:0 0 auto; border-top:1px solid var(--border); background:var(--surface); padding:var(--sp-3) var(--sp-5);}
+.cmp-strip-head{display:flex; align-items:center; gap:var(--sp-3); margin-bottom:var(--sp-2); font-size:var(--fs-sm); color:var(--muted);}
+.cmp-thumbs{display:flex; gap:var(--sp-3); overflow-x:auto; padding-bottom:2px;}
+.cmp-thumb{
+  position:relative; flex:0 0 auto; width:84px; height:63px; border-radius:var(--r-sm);
+  overflow:hidden; border:1px solid var(--border); background:var(--surface-2); cursor:pointer;
+}
+.cmp-thumb:hover{border-color:var(--muted);}
+.cmp-thumb.sel-a{border-color:var(--primary);}
+.cmp-thumb.sel-b{border-color:var(--warn);}
+.cmp-thumb img{width:100%; height:100%; object-fit:cover; display:block;}
+.cmp-thumb .noimg{width:100%; height:100%; display:grid; place-items:center; font-size:11px; color:var(--faint);}
+.cmp-thumb .rb{
+  position:absolute; left:3px; top:3px; padding:0 4px; border-radius:4px;
+  font-size:10px; font-weight:700; background:var(--primary); color:var(--primary-fg);
+}
+.cmp-thumb.sel-b .rb{background:var(--warn); color:#1a1206;}
+.cmp-thumb .nm{
+  position:absolute; left:0; right:0; bottom:0; padding:1px 3px; font-size:9px;
+  background:rgba(0,0,0,.62); color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+
+/* ============================================================
+   Overlay: dialog / toast
+   ============================================================ */
+.scrim{position:fixed; inset:0; background:rgba(0,0,0,.45); display:grid; place-items:center; padding:var(--sp-6); z-index:50;}
+.dialog{
+  width:min(520px,100%); background:var(--elevated); border:1px solid var(--border-strong);
+  border-radius:var(--r-xl); box-shadow:var(--shadow-pop); overflow:hidden;
+}
+.dialog-head{padding:var(--sp-5) var(--sp-5) 0;}
+.dialog-title{font-size:var(--fs-lg); font-weight:650;}
+.dialog-body{padding:var(--sp-3) var(--sp-5) var(--sp-4); color:var(--muted); font-size:var(--fs-md); line-height:1.6;}
+.dialog-body .files{max-height:132px; overflow:auto; margin-top:var(--sp-3); border:1px solid var(--border); border-radius:var(--r-md); background:var(--surface);}
+.dialog-body .frow{display:flex; justify-content:space-between; gap:var(--sp-4); padding:5px var(--sp-3); font-size:var(--fs-sm); color:var(--fg); border-bottom:1px solid var(--border);}
+.dialog-body .frow:last-child{border-bottom:none;}
+.dialog-body .frow .p{font-family:var(--mono); font-size:var(--fs-xs); color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.dialog-foot{display:flex; justify-content:flex-end; gap:var(--sp-2); padding:var(--sp-4) var(--sp-5); background:var(--surface-2); border-top:1px solid var(--border);}
+
+.toast-layer{position:fixed; left:50%; bottom:76px; transform:translateX(-50%); z-index:60; display:flex; flex-direction:column; gap:var(--sp-2); align-items:center;}
+.toast{
+  display:flex; align-items:center; gap:var(--sp-4); padding:var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+  background:var(--elevated); border:1px solid var(--border-strong); border-radius:var(--r-lg);
+  box-shadow:var(--shadow-pop); font-size:var(--fs-md);
+}
+.toast .ok{width:16px; height:16px; border-radius:50%; background:var(--success); display:grid; place-items:center; color:#fff; font-size:10px; flex:0 0 auto;}
+.toast .undo{color:var(--primary); font-weight:600; padding:2px 6px; border-radius:var(--r-sm);}
+.toast .undo:hover{background:var(--primary-soft);}
+
+/* sprite holding static sources */
+.sprite{position:absolute; width:0; height:0; overflow:hidden; opacity:0; pointer-events:none;}
+
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important; animation:none !important;}
+}
+</style>
+</head>
+<body>
+
+<!-- 静态图源：所有图片 URL 写在 src 属性里，供发布打包识别；JS 只克隆节点 -->
+<div class="sprite" aria-hidden="true">
+  <img id="src-valley" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AeqabSXJ4oIY1DxEs5ocX0ySnoh" alt="">
+  <img id="src-cat" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XpqEb8gCmoFJrWx1lFAcPgM6nZc" alt="">
+  <img id="src-street" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Eef6bSr6PoH4GmxWYoict3JWnmg" alt="">
+  <img id="src-coffee" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DRKmbDZfZozK7Fx5X7ccFnRqnxu" alt="">
+  <img id="src-lake" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ENAYbNuleoXypfxKtdKcx8uan3d" alt="">
+  <img id="src-surf" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Yjchbo04qoC81CxNK8nc2ctgnNg" alt="">
+</div>
+
+<div class="app">
+  <header class="titlebar">
+    <div class="brand">
+      <div class="brand-mark">重</div>
+      <div class="brand-name">重影</div>
+      <div class="brand-sub">图片查重 · 设计原型</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="win-actions">
+      <button class="icon-btn" id="theme-btn" title="切换明暗主题" aria-label="切换明暗主题">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <button class="icon-btn" title="最小化" aria-label="最小化"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14"/></svg></button>
+      <button class="icon-btn" title="最大化" aria-label="最大化"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg></button>
+      <button class="icon-btn close" title="关闭" aria-label="关闭"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+  </header>
+
+  <!-- 左侧导航（WinUI NavigationView）：三个步骤可来回走，缓存是旁挂页 -->
+  <div class="body">
+    <nav class="rail" id="rail" aria-label="主导航">
+      <button class="rail-hamb" id="rail-toggle" title="展开 / 收起导航" aria-label="展开导航">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <span>重影</span>
+      </button>
+      <div class="rail-items" id="rail-items"></div>
+      <div class="rail-foot">
+        <div class="rail-note">结果来自本地索引，不上传。<br>删除只进回收站。</div>
+      </div>
+    </nav>
+
+  <!-- ===================== 视图：扫描设置 ===================== -->
+  <main class="view" id="view-setup">
+    <div class="setup-wrap">
+      <div class="page-head">
+        <h1 class="page-title">扫描重复图片</h1>
+        <p class="page-sub">先枚举文件，再按大小分组，只对候选文件做前缀与全量校验。图片按内容比对，不看文件名。</p>
+        <div class="cfg-note" id="cfg-note">当前结果基于「全量确认 · 仅图片 · 最小 64 KB」</div>
+      </div>
+      <div class="setup-grid">
+        <div class="vline">
+          <div class="card">
+            <div class="card-head"><div class="card-title">扫描位置</div><div class="muted" style="font-size:var(--fs-sm)">2 个位置 · 620,809 个文件</div></div>
+            <div class="card-body">
+              <div class="dropzone" id="dropzone">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7.5A2.5 2.5 0 015.5 5h4l2 2.5h7A2.5 2.5 0 0121 10v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7.5z"/><path d="M12 11v6M9 14h6"/></svg>
+                <div><b>拖入文件夹，或点击选择</b><span>可同时加入多个磁盘与移动硬盘；加入后自动识别介质类型</span></div>
+              </div>
+
+              <div class="loc-list">
+                <div class="loc-row">
+                  <div class="loc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>
+                  <div class="loc-main">
+                    <div class="loc-path">D:\Photos</div>
+                    <div class="loc-meta">412,309 个文件 · <span style="color:var(--success)">NVMe · 读取约 4.2 GB/s</span></div>
+                  </div>
+                  <span class="badge">已索引</span>
+                  <button class="icon-btn" title="移除" aria-label="移除"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                </div>
+                <div class="loc-row">
+                  <div class="loc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16"/><circle cx="7" cy="7" r=".6" fill="currentColor"/></svg></div>
+                  <div class="loc-main">
+                    <div class="loc-path">E:\备份</div>
+                    <div class="loc-meta">208,500 个文件 · <span style="color:var(--warn)">USB 2.0 · 读取约 32 MB/s</span></div>
+                  </div>
+                  <span class="badge">已索引</span>
+                  <button class="icon-btn" title="移除" aria-label="移除"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div class="card-title">比对选项</div></div>
+            <div class="card-body">
+              <div class="opt-grid">
+                <div class="field">
+                  <label>最小文件</label>
+                  <div class="select">64 KB <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9l6 6 6-6"/></svg></div>
+                </div>
+                <div class="field full">
+                  <label>确认级别</label>
+                  <div class="seg" id="conf-seg">
+                    <button data-conf="sample">采样确认</button>
+                    <button data-conf="full" class="on">全量确认</button>
+                    <button data-conf="byte">逐字节</button>
+                  </div>
+                </div>
+              </div>
+              <div class="faint" style="font-size:var(--fs-xs); margin-top:var(--sp-3); line-height:1.55">
+                前缀长度与读取位置由引擎按格式和介质决定（图片 64 KB，跳过 EXIF 头），不开放手调 —— 调它只会让结果更难解释。你能选的只有"读到什么程度"。
+              </div>
+              <div style="margin-top:var(--sp-4)">
+                <div class="switch-row"><div><div>只比对图片</div><div class="faint" style="font-size:var(--fs-sm)">跳过视频、文档与压缩包，扫描更快</div></div><div class="switch on" data-switch data-affects="result" data-kind="images"></div></div>
+                <div class="switch-row"><div><div>使用已索引的文件列表</div><div class="faint" style="font-size:var(--fs-sm)">直接读 NTFS 文件表，跳过目录遍历；非 NTFS 盘自动回退</div></div><div class="switch on" data-switch data-affects="speed"></div></div>
+                <div class="switch-row"><div><div>慢盘自动降级并提示</div><div class="faint" style="font-size:var(--fs-sm)">预计超过 30 分钟时改用采样确认，结果里标明置信级别</div></div><div class="switch on" data-switch data-affects="result"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vline">
+          <div class="card">
+            <div class="card-head"><div class="card-title">预计开销</div></div>
+            <div class="card-body">
+              <div class="est">
+                <div class="est-row"><span class="est-label">候选文件</span><span class="est-value num">约 173,204</span></div>
+                <div class="est-row"><span class="est-label">前缀读取</span><span class="est-value num">10.6 GB</span></div>
+                <div class="est-row" id="est-full"><span class="est-label">全量读取</span><span class="est-value num">21.4 GB</span></div>
+                <div class="est-row"><span class="est-label">NVMe 耗时</span><span class="est-value num" style="color:var(--success)" id="est-nvme">约 2 分 10 秒</span></div>
+                <div class="est-row"><span class="est-label">USB 2.0 耗时</span><span class="est-value num" style="color:var(--warn)" id="est-usb">约 46 分钟</span></div>
+              </div>
+              <div class="est-note" id="est-note">同一份数据在两块盘上差 20 倍，所以分开报。慢盘可在"只看前缀结果"后中断，之后再补全量，进度会保存。</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-body vline">
+              <button class="btn primary lg" id="start-scan" style="justify-content:center">开始扫描</button>
+              <div class="faint" style="font-size:var(--fs-sm); text-align:center">扫描不影响文件，任何删除都只进回收站</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================== 视图：扫描中 ===================== -->
+  <main class="view hidden" id="view-scan">
+    <div class="scan-wrap">
+      <div class="scan-panel">
+        <div class="scan-top">
+          <div>
+            <h1 class="page-title">正在扫描</h1>
+            <p class="page-sub">D:\Photos · E:\备份 — 620,809 个文件 · 2 个位置</p>
+          </div>
+          <div style="display:flex; gap:var(--sp-3); padding-top:var(--sp-2)">
+            <button class="btn" id="pause-scan">暂停</button>
+            <button class="btn ghost" id="peek-results">边扫边看结果</button>
+            <button class="btn ghost" id="stop-scan">停止并查看已有结果</button>
+          </div>
+        </div>
+
+        <div class="scan-total">
+          <div class="bar lg"><i id="total-bar" style="width:0%"></i></div>
+          <div class="scan-total-line">
+            <span class="pct" id="total-pct">0%</span>
+            <span class="small" id="total-sub">已用 0:00 · 剩余估算中</span>
+            <span class="small" id="total-conf" style="margin-left:auto">确认级别：全量哈希（BLAKE3）</span>
+          </div>
+        </div>
+
+        <div class="scan-cols">
+          <div class="vline">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">阶段</div>
+              <div class="faint" style="font-size:var(--fs-xs)">每段独立计时，慢盘上不做"一根条走到底"</div>
+            </div>
+            <div class="card-body" style="padding-top:var(--sp-2); padding-bottom:var(--sp-3)">
+              <div class="stg" data-stg="0">
+                <div class="stg-idx">1</div>
+                <div class="stg-name">枚举文件<span class="stg-tag">MFT</span></div>
+                <div class="stg-n" data-n>—</div>
+                <div class="stg-sub" data-sub>FSCTL_ENUM_USN_DATA · 直读文件表，不走目录遍历</div>
+                <div class="stg-bar"><i data-bar></i></div>
+              </div>
+              <div class="stg" data-stg="1">
+                <div class="stg-idx">2</div>
+                <div class="stg-name">按大小分组<span class="stg-tag">0 字节读取</span></div>
+                <div class="stg-n" data-n>—</div>
+                <div class="stg-sub" data-sub>零 I/O，先砍掉大小唯一的文件</div>
+                <div class="stg-bar"><i data-bar></i></div>
+              </div>
+              <div class="stg" data-stg="2">
+                <div class="stg-idx">3</div>
+                <div class="stg-name">前缀哈希<span class="stg-tag">64 KB</span></div>
+                <div class="stg-n" data-n>—</div>
+                <div class="stg-sub" data-sub>单次顺序读 · 已知格式跳过可变长头部</div>
+                <div class="stg-bar"><i data-bar></i></div>
+              </div>
+              <div class="stg" data-stg="3">
+                <div class="stg-idx">4</div>
+                <div class="stg-name">全量校验<span class="stg-tag">BLAKE3</span></div>
+                <div class="stg-n" data-n>—</div>
+                <div class="stg-sub" data-sub>从前缀处续算，不重读 · 按 LCN 排序读</div>
+                <div class="stg-bar"><i data-bar></i></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">文件流水</div>
+              <div class="faint" style="font-size:var(--fs-xs)">最近处理的 200 个文件</div>
+            </div>
+            <div class="feed-head">
+              <div class="seg sm" id="feed-filter">
+                <button data-feed="all" class="on">全部</button>
+                <button data-feed="cand">候选</button>
+                <button data-feed="skip">跳过</button>
+                <button data-feed="fail">异常</button>
+              </div>
+              <span class="faint" style="font-size:var(--fs-xs)" id="feed-stat">—</span>
+            </div>
+            <div class="feed" id="feed"></div>
+          </div>
+          </div>
+
+          <div class="vline">
+            <div class="card">
+              <div class="card-head"><div class="card-title">读取吞吐</div><div class="faint num" id="dev-total" style="font-size:var(--fs-xs)">—</div></div>
+              <div class="card-body" style="padding-top:var(--sp-2); padding-bottom:var(--sp-3)">
+                <div class="dev-row">
+                  <span class="dev-name">NVMe · D:</span>
+                  <span class="dev-q" id="dev-nvme-q">队列 32</span>
+                  <span class="dev-rate num" id="dev-nvme-rate">—</span>
+                </div>
+                <div class="dev-row">
+                  <span class="dev-name">USB 2.0 · E:</span>
+                  <span class="dev-q" id="dev-usb-q">队列 1</span>
+                  <span class="dev-rate num" id="dev-usb-rate">—</span>
+                </div>
+                <div class="spark" id="spark"></div>
+                <div class="faint" style="font-size:var(--fs-xs); margin-top:var(--sp-2)">慢盘队列压到 1 并单独排序，不让它抢 NVMe 的带宽</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><div class="card-title">产出</div></div>
+              <div class="card-body">
+                <div class="stat3">
+                  <div><div class="k">进入比对的候选</div><div class="v num" id="st-cand">0</div></div>
+                  <div><div class="k">已确认重复组</div><div class="v num" id="st-dups">0</div></div>
+                  <div><div class="k">预计可释放</div><div class="v num" id="st-freed">—</div></div>
+                  <div><div class="k">索引命中（免哈希）</div><div class="v num" id="st-cache">0</div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><div class="card-title">事件</div><div class="faint" style="font-size:var(--fs-xs)">只记异常与决策</div></div>
+              <div class="card-body" style="padding-top:var(--sp-2)">
+                <div class="log" id="log"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="scan-foot">
+          <div>已读 <b id="f-read">0 B</b></div>
+          <div>瞬时 <b id="f-rate">—</b></div>
+          <div>剩余 <b id="f-eta">—</b></div>
+          <div>跳过改动 <b id="f-skip">0</b></div>
+          <div>读取失败 <b id="f-fail">0</b></div>
+          <div class="grow"></div>
+          <div class="faint">进度已保存，可中断后续扫</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================== 视图：结果 ===================== -->
+  <main class="view hidden" id="view-results">
+    <div class="stale hidden" id="stale">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8v5M12 16.5h.01"/><path d="M10.3 4.2L2.8 17a2 2 0 001.7 3h15a2 2 0 001.7-3L13.7 4.2a2 2 0 00-3.4 0z"/></svg>
+      <div style="min-width:0">
+        <div class="t">配置已改，下面是旧配置的结果</div>
+        <div class="sub" id="stale-sub">改配置必须重扫：否则你看到的组和实际规则不是一回事。</div>
+      </div>
+      <div class="acts">
+        <button class="btn sm" id="stale-restore">还原配置</button>
+        <button class="btn primary sm" id="stale-rescan">重新扫描</button>
+      </div>
+    </div>
+    <div class="rtoolbar">
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-tab="images">重复图片 <span class="n">6 组</span></button>
+        <button class="tab" data-tab="files">重复文件 <span class="n">12 组</span></button>
+      </div>
+      <div class="muted" style="font-size:var(--fs-sm)">用时 4 分 38 秒 · 读取 21.4 GB</div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+        <input placeholder="筛选文件名或路径" id="filter-input">
+      </div>
+      <button class="btn ghost sm" id="btn-undo" disabled title="撤销上一步判定 (Ctrl+Z)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px"><path d="M9 14L4 9l5-5"/><path d="M4 9h9a7 7 0 010 14h-3"/></svg>
+        撤销
+      </button>
+      <button class="btn ghost sm" id="btn-redo" disabled title="重做 (Ctrl+Shift+Z)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px"><path d="M15 14l5-5-5-5"/><path d="M20 9h-9a7 7 0 000 14h3"/></svg>
+        重做
+      </button>
+      <button class="btn ghost sm" id="rescan">重新扫描</button>
+    </div>
+
+    <div class="dock hidden" id="scan-dock">
+      <span id="dock-stage">前缀哈希</span>
+      <div class="dbar"><i id="dock-bar"></i></div>
+      <span class="dphase num" id="dock-pct">0%</span>
+      <span class="dphase" id="dock-out">已出 0 组</span>
+      <span class="grow"></span>
+      <span class="faint" style="font-size:var(--fs-xs)">结果仍在增长，列表持续更新</span>
+      <button class="btn ghost sm" id="dock-back">返回扫描详情</button>
+    </div>
+
+    <div class="rulesbar">
+      <div class="label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" style="width:14px;height:14px"><path d="M4 6h16M4 12h10M4 18h7"/></svg>
+        保留策略
+      </div>
+      <button class="chip on" data-rule="marker"><span class="ord">1</span>无副本标记<span class="dot-on"></span></button>
+      <button class="chip on" data-rule="length"><span class="ord">2</span>文件名更短<span class="dot-on"></span></button>
+      <button class="chip on" data-rule="folder"><span class="ord">3</span>受保护文件夹<span class="dot-on"></span></button>
+      <button class="chip" data-rule="res"><span class="ord">4</span>像素更高<span class="dot-on"></span></button>
+      <button class="chip" data-rule="time"><span class="ord">5</span>创建更早<span class="dot-on"></span></button>
+      <div class="sep"></div>
+      <div class="sel-tags">
+        <span class="faint" style="font-size:var(--fs-sm)">保护</span>
+        <span class="tag">D:\Photos <span class="x" title="取消保护">×</span></span>
+        <span class="tag">D:\Photos\2024\原片 <span class="x" title="取消保护">×</span></span>
+      </div>
+    </div>
+
+    <div class="diag hidden" id="diag"></div>
+
+    <div class="rgrid">
+      <aside class="groups">
+        <div class="groups-head">
+          <button class="sortbtn" id="sort-btn" aria-haspopup="true" aria-expanded="false">
+            <span id="sort-label">按可释放空间</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <span class="faint" style="font-size:var(--fs-xs)" id="sort-count">18 组</span>
+        </div>
+        <div class="sortmenu hidden" id="sort-menu" role="menu">
+          <button data-sort="freed" class="cur">可释放空间<i>↓</i></button>
+          <button data-sort="count">副本数<i></i></button>
+          <button data-sort="time">时间<i></i></button>
+        </div>
+        <div class="groups-list" id="group-list"></div>
+        <div class="groups-foot">显示 18 / 128,402 组 · 继续滚动加载</div>
+      </aside>
+
+      <section class="files">
+        <div class="files-head">
+          <div style="min-width:0">
+            <div class="files-title" id="group-title">—</div>
+            <div class="files-meta" id="group-meta">—</div>
+          </div>
+          <div class="ops">
+            <button class="btn sm" id="btn-keep-one">保留最短名</button>
+            <button class="btn sm" id="btn-del-rest">其余全部移入回收站…</button>
+          </div>
+        </div>
+        <div class="files-scroll">
+          <div class="tiles" id="tiles"></div>
+        </div>
+      </section>
+
+      <aside class="preview">
+        <div class="pv-head">
+          <div class="t">预览</div>
+          <div style="display:flex; gap:var(--sp-2)">
+            <button class="btn ghost sm" id="btn-compare">对比</button>
+            <button class="btn ghost sm" id="btn-reveal">在资源管理器中显示</button>
+          </div>
+        </div>
+        <div class="pv-stage" id="pv-stage"></div>
+        <div class="pv-body">
+          <div class="pv-name" id="pv-name">—</div>
+          <div class="pv-path" id="pv-path">—</div>
+          <div class="pv-rows" id="pv-rows"></div>
+          <div class="pv-actions" id="pv-actions"></div>
+        </div>
+        <div class="pv-note">校验方式：大小 → 前缀 64 KB → 全量 BLAKE3。同组文件内容完全一致，可安全删除任意副本。</div>
+      </aside>
+    </div>
+
+    <!-- 对比：拖动分割线 / 并排 / 差异 —— 一个组永远先给"两张"，多张用并排看整体 -->
+    <div class="cmp hidden" id="cmp" role="dialog" aria-modal="true" aria-label="对比">
+      <div class="cmp-bar">
+        <div class="cmp-title" id="cmp-title">—</div>
+        <div class="seg" id="cmp-modes">
+          <button data-cmp="split" class="on">拖动对比</button>
+          <button data-cmp="grid">并排</button>
+          <button data-cmp="diff">差异</button>
+        </div>
+        <div class="cmp-hint" id="cmp-hint">拖动竖线，或 ← → 微调 · Esc 关闭</div>
+        <button class="icon-btn" id="cmp-close" title="关闭（Esc）" aria-label="关闭对比">
+          <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="cmp-stage" id="cmp-stage">
+        <div class="cmp-layer" id="cmp-under"></div>
+        <div class="cmp-layer cmp-over" id="cmp-over"></div>
+        <div class="cmp-handle" id="cmp-handle"><span>⇔</span></div>
+        <div class="cmp-tag left" id="cmp-tag-a">A</div>
+        <div class="cmp-tag right" id="cmp-tag-b">B</div>
+      </div>
+      <div class="cmp-grid hidden" id="cmp-grid"></div>
+      <div class="cmp-strip">
+        <div class="cmp-strip-head">
+          <span>点缩略图 → 设为 B；<span class="kbd">Alt</span> + 点击 → 设为 A</span>
+          <span class="faint" style="font-size:var(--fs-xs)">样张 B 侧加了 3.5% 缩放与轻微色偏 —— 两份内容本来就完全一样，否则拖动看不出分界</span>
+          <button class="btn ghost sm" id="cmp-swap" style="margin-left:auto">交换 A / B</button>
+        </div>
+        <div class="cmp-thumbs" id="cmp-thumbs"></div>
+      </div>
+    </div>
+
+    <footer class="actionbar">
+      <div class="ab-summary">
+        <span class="ab-keep" id="ab-keep">保留 18</span>
+        <span class="ab-del" id="ab-del">移入回收站 60</span>
+        <span class="ab-sub" id="ab-sub">释放 386.4 MB</span>
+      </div>
+      <div class="ab-ovs" id="ab-ovs"></div>
+      <div class="ab-right">
+        <span class="faint" style="font-size:var(--fs-sm)"><span class="kbd">J</span> <span class="kbd">K</span> 切换组 · <span class="kbd">X</span> 标记删除</span>
+        <button class="btn" id="btn-all-keep">全部保留</button>
+        <button class="btn danger" id="btn-exec">移入回收站…</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ===================== 视图：缓存与索引 ===================== -->
+  <main class="view hidden" id="view-cache">
+    <div class="setup-wrap">
+      <div class="page-head">
+        <h1 class="page-title">缓存与索引</h1>
+        <p class="page-sub">枚举靠文件表（几秒），比对靠已算过的哈希。所以"再扫一次"不该再读一遍盘。</p>
+        <div class="cfg-note" id="cache-note">索引覆盖 620,809 个文件 · 上次更新 今天 12:41</div>
+      </div>
+      <div class="setup-grid">
+        <div class="vline">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">索引状态</div>
+              <span class="badge">v3 · 健康</span>
+            </div>
+            <div class="card-body">
+              <div class="est">
+                <div class="est-row"><span class="est-label">索引文件</span><span class="est-value num" style="font-size:var(--fs-sm)">…\重影\index.db</span></div>
+                <div class="est-row"><span class="est-label">已索引文件</span><span class="est-value num">620,809</span></div>
+                <div class="est-row"><span class="est-label">已算全量哈希</span><span class="est-value num">361,204</span></div>
+                <div class="est-row"><span class="est-label">索引大小</span><span class="est-value num">92 MB</span></div>
+                <div class="est-row"><span class="est-label">最后更新</span><span class="est-value num">今天 12:41</span></div>
+              </div>
+              <div class="est-note">索引只存"这个文件当时的内容哈希"，不存文件内容、不上传、不联网。删掉索引文件等于回到冷扫，不影响任何原文件。</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div class="card-title">删除之后再扫一次</div></div>
+            <div class="card-body">
+              <div style="font-size:var(--fs-sm); line-height:1.7; color:var(--muted)">
+                上一次清掉了 <b style="color:var(--fg)">12,470</b> 个重复文件。这些条目在索引里被标记为已删除，剩下的文件大小 / 修改时间 / 文件 ID 都没变，所以：
+                <div style="margin-top:var(--sp-3); color:var(--fg)">
+                  枚举 <b>3.1 秒</b> → 全部命中缓存 → 读图 <b>0 字节</b> → 结论：<b>没有重复</b>
+                </div>
+                <div style="margin-top:var(--sp-3)">
+                  只有三种情况需要重读：新增的文件、被改过的文件（大小 / 时间 / 文件 ID 变）、上次没算过全量哈希的文件。没有缓存时这一轮要重读 21.4 GB —— 这就是"反复全盘扫"浪费掉的 IO。
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div class="card-title">失效明细</div><div class="muted" style="font-size:var(--fs-sm)">缓存可用 99.6%</div></div>
+            <div class="card-body">
+              <div class="tri"><span class="n">2,901</span><span class="k">新增文件</span><span class="d">必须读</span></div>
+              <div class="tri"><span class="n">1,204</span><span class="k">大小变化</span><span class="d">重算哈希</span></div>
+              <div class="tri"><span class="n">318</span><span class="k">修改时间变化</span><span class="d">重算哈希</span></div>
+              <div class="tri"><span class="n">2,046</span><span class="k">文件 ID 变（移动 / 重命名）</span><span class="d">命中：按文件 ID 认，不算失效</span></div>
+              <div class="tri"><span class="n">12,470</span><span class="k">已删除</span><span class="d">移除条目</span></div>
+              <div class="tri"><span class="n">48,209</span><span class="k">确认级别由采样提升为全量</span><span class="d">需补算（此级别下缓存可用 92.3%）</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vline">
+          <div class="card">
+            <div class="card-head"><div class="card-title">这次扫描省了多少</div><div class="muted" style="font-size:var(--fs-sm)">命中 94.0%</div></div>
+            <div class="card-body">
+              <div class="est">
+                <div class="est-row"><span class="est-label">命中缓存</span><span class="est-value num" style="color:var(--success)">583,912 / 620,809</span></div>
+                <div class="est-row"><span class="est-label">免读字节</span><span class="est-value num" style="color:var(--success)">18.9 GB</span></div>
+                <div class="est-row"><span class="est-label">实际读盘</span><span class="est-value num">2.5 GB</span></div>
+              </div>
+              <div class="bar-cmp">
+                <div class="row">
+                  <span class="lab">冷扫</span>
+                  <div class="track"><i class="fill slow" style="width:100%"></i></div>
+                  <span class="val">4 分 38 秒</span>
+                </div>
+                <div class="row">
+                  <span class="lab">带缓存</span>
+                  <div class="track"><i class="fill" style="width:14%"></i></div>
+                  <span class="val">38 秒</span>
+                </div>
+              </div>
+              <div class="est-note">第二次扫同一批文件，成本主要是枚举（文件表），不是读图。</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div class="card-title">缓存策略</div></div>
+            <div class="card-body">
+              <div class="switch-row"><div><div>使用索引缓存</div><div class="faint" style="font-size:var(--fs-sm)">关掉就每次都重读全盘 —— 只在怀疑索引算错时用</div></div><div class="switch on" data-switch data-cache="use"></div></div>
+              <div class="switch-row"><div><div>跟随 USN 日志做增量</div><div class="faint" style="font-size:var(--fs-sm)">只枚举上次之后变化的文件；日志被截断时自动全量枚举</div></div><div class="switch on" data-switch data-cache="usn"></div></div>
+              <div class="switch-row"><div><div>删除前抽检 0.1%</div><div class="faint" style="font-size:var(--fs-sm)">防"时间戳没变但内容被改写"这种极少数情况</div></div><div class="switch on" data-switch data-cache="spot"></div></div>
+              <div style="display:flex; flex-wrap:wrap; gap:var(--sp-3); margin-top:var(--sp-4); align-items:center">
+                <button class="btn sm" id="btn-cache-clean">清理缓存…</button>
+                <button class="btn sm" id="btn-cache-rebuild">重建索引</button>
+              </div>
+              <div class="faint" style="font-size:var(--fs-xs); margin-top:var(--sp-2); line-height:1.5">重建 = 删除全部条目后冷扫一次（约 4 分 38 秒）。清理只删条目，不动任何原文件。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  </div>
+</div>
+
+<div id="overlay-root"></div>
+<div class="toast-layer" id="toast-root"></div>
+
+<script>
+/* ============================================================
+   Data
+   ============================================================ */
+const PHOTOS = {
+  valley: { w: 6000, h: 4000, bytes: 8432119, title: "雪山日出" },
+  cat:    { w: 4032, h: 3024, bytes: 3126540, title: "窗台橘猫" },
+  street: { w: 5472, h: 3648, bytes: 5245012, title: "雨夜街道" },
+  coffee: { w: 4000, h: 3000, bytes: 2870312, title: "咖啡拉花" },
+  lake:   { w: 6720, h: 4480, bytes: 9812440, title: "雪山湖泊" },
+  surf:   { w: 5184, h: 3456, bytes: 6213780, title: "冲浪瞬间" }
+};
+
+const D = "D:\\Photos", B = "E:\\备份", DL = "C:\\Users\\VivianPC\\Downloads";
+
+let uid = 0;
+function f(name, path, photo, mtime, opt) {
+  const p = photo ? PHOTOS[photo] : null;
+  return {
+    id: "f" + (++uid),
+    name: name,
+    path: path,
+    photo: photo || null,
+    ext: (name.split(".").pop() || "").toUpperCase(),
+    bytes: opt && opt.bytes != null ? opt.bytes : (p ? p.bytes : 0),
+    w: opt && opt.w ? opt.w : (p ? p.w : 0),
+    h: opt && opt.h ? opt.h : (p ? p.h : 0),
+    mtime: mtime,
+    override: null
+  };
+}
+
+const GROUPS = [
+  { id: "g1", kind: "image", photo: "lake", title: "雪山湖泊", files: [
+    f("雪山湖泊.jpg", D + "\\2023\\川西\\雪山湖泊.jpg", "lake", "2023-09-12 07:41"),
+    f("雪山湖泊 (1).jpg", D + "\\2023\\川西\\雪山湖泊 (1).jpg", "lake", "2023-09-12 07:41"),
+    f("雪山湖泊.jpg", B + "\\手机相册\\2023\\雪山湖泊.jpg", "lake", "2024-01-08 21:03"),
+    f("IMG_9317.jpg", B + "\\相机卡\\2023-09\\IMG_9317.jpg", "lake", "2023-09-12 07:41"),
+    f("雪山湖泊 - 副本.jpg", DL + "\\雪山湖泊 - 副本.jpg", "lake", "2025-06-02 11:22"),
+    f("雪山湖泊_1.jpg", D + "\\2023\\川西\\雪山湖泊_1.jpg", "lake", "2023-09-12 07:41")
+  ]},
+  { id: "g2", kind: "image", photo: "valley", title: "清晨山谷", files: [
+    f("清晨山谷.jpg", D + "\\2024\\徒步\\清晨山谷.jpg", "valley", "2024-05-01 05:58"),
+    f("清晨山谷 (2).jpg", D + "\\2024\\徒步\\清晨山谷 (2).jpg", "valley", "2024-05-01 05:58"),
+    f("清晨山谷.jpg", B + "\\朋友圈素材\\2024\\清晨山谷.jpg", "valley", "2024-08-19 15:31"),
+    f("DSC_0442.jpg", B + "\\相机卡\\2024-05\\DSC_0442.jpg", "valley", "2024-05-01 05:58")
+  ]},
+  { id: "g3", kind: "image", photo: "cat", title: "窗台橘猫", files: [
+    f("窗台橘猫.jpg", D + "\\2025\\猫\\窗台橘猫.jpg", "cat", "2025-02-11 14:20"),
+    f("窗台橘猫(1).jpg", D + "\\2025\\猫\\窗台橘猫(1).jpg", "cat", "2025-02-11 14:20"),
+    f("IMG_2201.jpg", B + "\\手机相册\\2025\\IMG_2201.jpg", "cat", "2025-02-11 14:20"),
+    f("窗台橘猫 - 副本.jpg", DL + "\\窗台橘猫 - 副本.jpg", "cat", "2025-03-04 09:12"),
+    f("窗台橘猫_2.jpg", D + "\\2025\\猫\\窗台橘猫_2.jpg", "cat", "2025-02-11 14:20")
+  ]},
+  { id: "g4", kind: "image", photo: "surf", title: "冲浪瞬间", files: [
+    f("冲浪瞬间.jpg", D + "\\2022\\三亚\\冲浪瞬间.jpg", "surf", "2022-12-28 16:05"),
+    f("冲浪瞬间 (1).jpg", D + "\\2022\\三亚\\冲浪瞬间 (1).jpg", "surf", "2022-12-28 16:05"),
+    f("IMG_7781.jpg", B + "\\相机卡\\2022-12\\IMG_7781.jpg", "surf", "2022-12-28 16:05")
+  ]},
+  { id: "g5", kind: "image", photo: "street", title: "雨夜街道", files: [
+    f("雨夜街道.jpg", D + "\\2023\\城市\\雨夜街道.jpg", "street", "2023-11-03 22:14"),
+    f("雨夜街道_1.jpg", D + "\\2023\\城市\\雨夜街道_1.jpg", "street", "2023-11-03 22:14"),
+    f("雨夜街道 (1).jpg", B + "\\壁纸\\雨夜街道 (1).jpg", "street", "2024-02-17 08:45"),
+    f("P1002231.jpg", B + "\\相机卡\\2023-11\\P1002231.jpg", "street", "2023-11-03 22:14")
+  ]},
+  { id: "g6", kind: "image", photo: "coffee", title: "咖啡拉花", files: [
+    f("咖啡拉花.jpg", D + "\\2025\\咖啡\\咖啡拉花.jpg", "coffee", "2025-01-19 10:32"),
+    f("咖啡拉花.jpg", B + "\\小红书素材\\咖啡拉花.jpg", "coffee", "2025-04-06 19:07"),
+    f("咖啡拉花 - 副本.jpg", DL + "\\咖啡拉花 - 副本.jpg", "coffee", "2025-04-06 19:07"),
+    f("咖啡拉花 (1).jpg", D + "\\2025\\咖啡\\咖啡拉花 (1).jpg", "coffee", "2025-01-19 10:32")
+  ]},
+
+  { id: "g7", kind: "file", ext: "MP4", title: "旅行纪录.mp4", files: [
+    f("旅行纪录.mp4", D + "\\videos\\旅行纪录.mp4", null, "2024-07-02 20:10", { bytes: 1863421952 }),
+    f("旅行纪录.mp4", B + "\\视频备份\\旅行纪录.mp4", null, "2024-09-14 12:00", { bytes: 1863421952 }),
+    f("旅行纪录 - 副本.mp4", DL + "\\旅行纪录 - 副本.mp4", null, "2024-09-14 12:02", { bytes: 1863421952 })
+  ]},
+  { id: "g8", kind: "file", ext: "PSD", title: "海报_终稿.psd", files: [
+    f("海报_终稿.psd", D + "\\design\\海报_终稿.psd", null, "2025-03-21 15:40", { bytes: 428310912 }),
+    f("海报_终稿 (1).psd", D + "\\design\\海报_终稿 (1).psd", null, "2025-03-21 15:40", { bytes: 428310912 }),
+    f("海报_终稿_2.psd", B + "\\设计备份\\海报_终稿_2.psd", null, "2025-05-09 11:05", { bytes: 428310912 })
+  ]},
+  { id: "g9", kind: "file", ext: "ZIP", title: "项目源码.zip", files: [
+    f("项目源码.zip", DL + "\\项目源码.zip", null, "2025-06-11 09:12", { bytes: 96774012 }),
+    f("项目源码 (1).zip", DL + "\\项目源码 (1).zip", null, "2025-06-11 09:12", { bytes: 96774012 }),
+    f("项目源码.zip", B + "\\归档\\项目源码.zip", null, "2025-06-20 18:30", { bytes: 96774012 }),
+    f("项目源码_1.zip", DL + "\\项目源码_1.zip", null, "2025-06-20 18:31", { bytes: 96774012 })
+  ]},
+  { id: "g10", kind: "file", ext: "PDF", title: "产品手册_v3.pdf", files: [
+    f("产品手册_v3.pdf", D + "\\docs\\产品手册_v3.pdf", null, "2024-11-08 13:20", { bytes: 24513211 }),
+    f("产品手册_v3 (1).pdf", D + "\\docs\\产品手册_v3 (1).pdf", null, "2024-11-08 13:20", { bytes: 24513211 }),
+    f("产品手册_v3.pdf", B + "\\工作\\产品手册_v3.pdf", null, "2025-01-02 10:00", { bytes: 24513211 })
+  ]},
+  { id: "g11", kind: "file", ext: "FLAC", title: "01 - 夜航.flac", files: [
+    f("01 - 夜航.flac", D + "\\music\\专辑A\\01 - 夜航.flac", null, "2023-04-14 21:02", { bytes: 48231011 }),
+    f("01 - 夜航.flac", B + "\\音乐备份\\专辑A\\01 - 夜航.flac", null, "2023-08-09 19:45", { bytes: 48231011 }),
+    f("01 - 夜航 (1).flac", DL + "\\01 - 夜航 (1).flac", null, "2024-01-30 22:10", { bytes: 48231011 })
+  ]},
+  { id: "g12", kind: "file", ext: "DOCX", title: "周报_2025-06.docx", files: [
+    f("周报_2025-06.docx", D + "\\work\\周报_2025-06.docx", null, "2025-06-30 17:50", { bytes: 2340112 }),
+    f("周报_2025-06 (1).docx", DL + "\\周报_2025-06 (1).docx", null, "2025-06-30 17:52", { bytes: 2340112 }),
+    f("周报_2025-06_1.docx", B + "\\工作\\周报_2025-06_1.docx", null, "2025-07-01 09:10", { bytes: 2340112 }),
+    f("周报_2025-06 - 副本.docx", D + "\\work\\周报_2025-06 - 副本.docx", null, "2025-07-01 09:10", { bytes: 2340112 })
+  ]},
+  { id: "g13", kind: "file", ext: "MOV", title: "生日聚会.mov", files: [
+    f("生日聚会.mov", D + "\\videos\\生日聚会.mov", null, "2024-02-22 19:30", { bytes: 734001152 }),
+    f("生日聚会.mov", B + "\\手机相册\\2024\\生日聚会.mov", null, "2024-03-01 08:20", { bytes: 734001152 })
+  ]},
+  { id: "g14", kind: "file", ext: "XLSX", title: "预算表.xlsx", files: [
+    f("预算表.xlsx", D + "\\work\\预算表.xlsx", null, "2025-05-16 11:15", { bytes: 1840222 }),
+    f("预算表 (1).xlsx", DL + "\\预算表 (1).xlsx", null, "2025-05-16 11:15", { bytes: 1840222 }),
+    f("预算表_1.xlsx", B + "\\工作\\预算表_1.xlsx", null, "2025-05-18 14:40", { bytes: 1840222 })
+  ]},
+  { id: "g15", kind: "file", ext: "ISO", title: "ubuntu-24.04.iso", files: [
+    f("ubuntu-24.04.iso", DL + "\\ubuntu-24.04.iso", null, "2024-06-05 23:40", { bytes: 3204310016 }),
+    f("ubuntu-24.04 (1).iso", B + "\\系统镜像\\ubuntu-24.04 (1).iso", null, "2024-10-11 13:00", { bytes: 3204310016 })
+  ]},
+  { id: "g16", kind: "file", ext: "RAR", title: "照片归档2023.rar", files: [
+    f("照片归档2023.rar", D + "\\archive\\照片归档2023.rar", null, "2024-01-04 10:00", { bytes: 2213094401 }),
+    f("照片归档2023.rar", B + "\\归档\\照片归档2023.rar", null, "2024-04-19 16:20", { bytes: 2213094401 }),
+    f("照片归档2023 - 副本.rar", B + "\\归档\\照片归档2023 - 副本.rar", null, "2024-04-19 16:22", { bytes: 2213094401 })
+  ]},
+  { id: "g17", kind: "file", ext: "PNG", title: "logo_导出.png", files: [
+    f("logo_导出.png", D + "\\design\\logo_导出.png", null, "2025-02-28 09:30", { bytes: 893211, w: 2048, h: 2048 }),
+    f("logo_导出 (1).png", D + "\\design\\logo_导出 (1).png", null, "2025-02-28 09:30", { bytes: 893211, w: 2048, h: 2048 }),
+    f("logo_导出_1.png", B + "\\设计备份\\logo_导出_1.png", null, "2025-03-02 12:00", { bytes: 893211, w: 2048, h: 2048 })
+  ]},
+  { id: "g18", kind: "file", ext: "TIF", title: "扫描件_合同.tif", files: [
+    f("扫描件_合同.tif", D + "\\scan\\扫描件_合同.tif", null, "2024-08-12 14:05", { bytes: 102311992, w: 4960, h: 7016 }),
+    f("扫描件_合同 (1).tif", B + "\\归档\\扫描件_合同 (1).tif", null, "2024-09-02 10:30", { bytes: 102311992, w: 4960, h: 7016 })
+  ]}
+];
+
+/* ============================================================
+   State
+   ============================================================ */
+const state = {
+  view: "setup",
+  theme: "dark",
+  tab: "images",
+  rules: { marker: true, length: true, folder: true, res: false, time: false },
+  protectedFolders: [D, D + "\\2024\\原片"],
+  groups: GROUPS.map(g => JSON.parse(JSON.stringify(g))),
+  groupId: "g1",
+  previewId: null,
+  compare: false,
+  filter: "",
+  undo: null,
+  hist: [],       /* 判定历史栈：{label, snap} */
+  fut: [],        /* 重做栈 */
+  feedFilter: "all",
+  scanLive: false,
+  liveCount: null,   /* 扫描中"已产出"的组数；null = 全部可见 */
+  diag: null,
+  /* 导航与配置状态：三个步骤可来回走，但改配置会让结果"过期" */
+  navWide: false,
+  visited: { setup: true },
+  scanStarted: false,
+  hasResults: false,
+  conf: "full",
+  imagesOnly: true,
+  stale: false,
+  scanConf: null,    /* 产出当前结果时用的确认级别 */
+  sort: { key: "freed", dir: "desc" },
+  cmp: { on: false, mode: "split", split: 50, aId: null, bId: null }
+};
+state.previewId = curGroup() ? curGroup().files[0].id : null;
+
+/* ============================================================
+   Decision history（批量判定必须可回退）
+   ============================================================ */
+function snapshotOverrides() {
+  const m = {};
+  state.groups.forEach(g => g.files.forEach(f => { m[f.id] = f.override || null; }));
+  return m;
+}
+function restoreOverrides(m) {
+  state.groups.forEach(g => g.files.forEach(f => { f.override = m[f.id] || null; }));
+}
+function pushHistory(label) {
+  state.hist.push({ label: label, snap: snapshotOverrides() });
+  if (state.hist.length > 40) state.hist.shift();
+  state.fut.length = 0;
+  syncHistoryButtons();
+}
+function countOverrides() {
+  let n = 0;
+  state.groups.forEach(g => g.files.forEach(f => { if (f.override) n++; }));
+  return n;
+}
+function undoDecision() {
+  const h = state.hist.pop();
+  if (!h) return;
+  state.fut.push({ label: h.label, snap: snapshotOverrides() });
+  restoreOverrides(h.snap);
+  syncHistoryButtons();
+  render();
+  toast("已撤销：" + h.label);
+}
+function redoDecision() {
+  const h = state.fut.pop();
+  if (!h) return;
+  state.hist.push({ label: h.label, snap: snapshotOverrides() });
+  restoreOverrides(h.snap);
+  syncHistoryButtons();
+  render();
+  toast("已重做：" + h.label);
+}
+function resetToRules() {
+  if (!countOverrides()) return;
+  pushHistory("恢复规则结果");
+  state.groups.forEach(g => g.files.forEach(f => { f.override = null; }));
+  render();
+  toast("已按当前规则重算全部判定");
+}
+function syncHistoryButtons() {
+  const u = document.getElementById("btn-undo"), r = document.getElementById("btn-redo");
+  if (!u) return;
+  const last = state.hist[state.hist.length - 1];
+  u.disabled = !last;
+  r.disabled = !state.fut.length;
+  u.title = last ? "撤销：" + last.label + " (Ctrl+Z)" : "没有可撤销的操作";
+  r.title = state.fut.length ? "重做：" + state.fut[state.fut.length - 1].label + " (Ctrl+Shift+Z)" : "没有可重做的操作";
+}
+
+/* ============================================================
+   Rule engine
+   ============================================================ */
+const MARKER_RE = /(\(\d+\)|（\d+）|_\d+|-\s*副本|\bcopy\b|\b副本\b)/i;
+
+function isProtected(path) {
+  return state.protectedFolders.some(p => path.toLowerCase().startsWith(p.toLowerCase()));
+}
+function ruleKey(file) {
+  const k = [];
+  const r = state.rules;
+  if (r.marker) k.push(MARKER_RE.test(file.name) ? 1 : 0);
+  if (r.length) k.push(file.name.length);
+  if (r.folder) k.push(isProtected(file.path) ? 0 : 1);
+  if (r.res) k.push(-(file.w * file.h));
+  if (r.time) k.push(file.mtime);
+  return k;
+}
+function cmpKey(a, b) {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    if (a[i] < b[i]) return -1;
+    if (a[i] > b[i]) return 1;
+  }
+  return 0;
+}
+/* 返回 { keepId, decisions: {fileId: 'keep'|'del'} } */
+function decide(group) {
+  let best = null, bestKey = null;
+  for (const file of group.files) {
+    const k = ruleKey(file);
+    if (!best || cmpKey(k, bestKey) < 0) { best = file; bestKey = k; }
+  }
+  const decisions = {};
+  for (const file of group.files) {
+    let d = file.id === best.id ? "keep" : "del";
+    if (file.override) d = file.override;
+    decisions[file.id] = d;
+  }
+  /* 组内至少保留一个 */
+  if (!Object.values(decisions).some(v => v === "keep")) {
+    const fallback = group.files.find(f => f.id === best.id) || group.files[0];
+    decisions[fallback.id] = "keep";
+  }
+  return { keepId: best.id, decisions };
+}
+function curGroup() {
+  return state.groups.find(g => g.id === state.groupId) || null;
+}
+function activeGroups() {
+  let list = state.groups.filter(g => state.tab === "images" ? g.kind === "image" : g.kind === "file");
+  if (state.liveCount != null) {
+    const imgs = state.groups.filter(g => g.kind === "image").length;
+    const quota = state.tab === "images"
+      ? Math.min(list.length, state.liveCount)
+      : Math.max(0, Math.min(list.length, state.liveCount - imgs));
+    list = list.slice(0, quota);
+  }
+  return list;
+}
+
+/* 内容哈希：同组共用（重复文件字节相同，哈希必然相同） */
+function hashFor(id) {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+  let x = h >>> 0, out = "";
+  for (let i = 0; i < 64; i++) {
+    x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+    out += "0123456789abcdef"[(x >>> 24) & 15];
+  }
+  return out;
+}
+function filteredGroups() {
+  const list = activeGroups();
+  if (!state.filter.trim()) return sortGroups(list);
+  const q = state.filter.trim().toLowerCase();
+  return sortGroups(list.filter(g => g.files.some(f =>
+    f.name.toLowerCase().includes(q) || f.path.toLowerCase().includes(q))));
+}
+
+/* 排序：三种键，各自记住方向。时间用组内最新一份 —— "最近的重复"最值得先看 */
+const SORT_LABEL = { freed: "按可释放空间", count: "按副本数", time: "按时间（最新）" };
+function sortValue(g, key) {
+  if (key === "count") return g.files.length;
+  if (key === "time") {
+    return g.files.reduce((m, f) => (f.mtime > m ? f.mtime : m), g.files[0].mtime);
+  }
+  return g.files[0].bytes * (g.files.length - 1);
+}
+function sortGroups(list) {
+  const { key, dir } = state.sort;
+  const arr = list.slice();
+  arr.sort((a, b) => {
+    const va = sortValue(a, key), vb = sortValue(b, key);
+    const d = va > vb ? 1 : va < vb ? -1 : 0;
+    return dir === "asc" ? d : -d;
+  });
+  return arr;
+}
+function renderSortUI() {
+  const lab = document.getElementById("sort-label");
+  if (lab) lab.textContent = SORT_LABEL[state.sort.key];
+  document.querySelectorAll("#sort-menu button").forEach(b => {
+    const on = b.dataset.sort === state.sort.key;
+    b.classList.toggle("cur", on);
+    const i = b.querySelector("i");
+    if (i) i.textContent = on ? (state.sort.dir === "asc" ? "↑" : "↓") : "";
+  });
+  const cnt = document.getElementById("sort-count");
+  if (cnt) cnt.textContent = filteredGroups().length + " 组";
+}
+
+/* ============================================================
+   Format helpers
+   ============================================================ */
+function bytes(n) {
+  if (n >= 1e12) return (n / 1e12).toFixed(2) + " TB";
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + " GB";
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + " MB";
+  if (n >= 1e3) return (n / 1e3).toFixed(0) + " KB";
+  return n + " B";
+}
+function dirOf(p) {
+  const i = p.lastIndexOf("\\");
+  return i > 0 ? p.slice(0, i) : p;
+}
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function imgFor(photo) {
+  if (!photo) return null;
+  const node = document.getElementById("src-" + photo);
+  return node ? node.cloneNode() : null;
+}
+
+/* ============================================================
+   Render: group list
+   ============================================================ */
+function renderGroupList() {
+  const host = document.getElementById("group-list");
+  const list = filteredGroups();
+  host.innerHTML = "";
+  const foot = document.querySelector(".groups-foot");
+  if (foot) {
+    foot.textContent = state.liveCount != null
+      ? "已显示 " + list.length + " 组 · 扫描中持续增长"
+      : "显示 " + list.length + " 组 · 继续滚动加载";
+  }
+  if (!list.length) {
+    host.innerHTML = state.liveCount != null
+      ? '<div class="empty" style="margin:var(--sp-4)"><b>这一类还没有结果</b><span style="font-size:var(--fs-sm)">扫描仍在进行，组会陆续出现；中止后可查看「为什么是空的」</span></div>'
+      : '<div class="empty" style="margin:var(--sp-4)"><b>没有匹配的组</b><span style="font-size:var(--fs-sm)">换个关键词，或切换上方分类</span></div>';
+    return;
+  }
+  list.forEach(g => {
+    const dec = decide(g);
+    const wasted = g.files.filter(f => dec.decisions[f.id] === "del")
+      .reduce((s, f) => s + f.bytes, 0);
+    const btn = document.createElement("button");
+    btn.className = "grow" + (g.id === state.groupId ? " active" : "");
+    btn.dataset.group = g.id;
+
+    const thumb = document.createElement("div");
+    thumb.className = "gthumb";
+    const img = imgFor(g.photo);
+    if (img) { thumb.appendChild(img); }
+    else { thumb.innerHTML = '<span class="ext" style="font-size:10px">' + esc(g.ext) + "</span>"; }
+    const cnt = document.createElement("span");
+    cnt.className = "cnt";
+    cnt.textContent = g.files.length;
+    thumb.appendChild(cnt);
+    btn.appendChild(thumb);
+
+    const main = document.createElement("div");
+    main.className = "gmain";
+    main.innerHTML =
+      '<div class="gname">' + esc(g.title) + "</div>" +
+      '<div class="gmeta">' + g.files.length + " 个副本 · " + esc(g.files[0].ext) + " · " + esc(dirOf(g.files[0].path)) + "</div>";
+    btn.appendChild(main);
+
+    const size = document.createElement("div");
+    size.className = "gsize";
+    size.textContent = wasted > 0 ? bytes(wasted) : "—";
+    btn.appendChild(size);
+
+    btn.addEventListener("click", () => selectGroup(g.id));
+    host.appendChild(btn);
+  });
+}
+
+/* ============================================================
+   Render: tiles
+   ============================================================ */
+function renderFiles() {
+  const g = curGroup();
+  const host = document.getElementById("tiles");
+  host.innerHTML = "";
+  if (!g) {
+    document.getElementById("group-title").textContent = "—";
+    document.getElementById("group-meta").textContent = "—";
+    return;
+  }
+  const dec = decide(g);
+  const wasted = g.files.filter(f => dec.decisions[f.id] === "del").reduce((s, f) => s + f.bytes, 0);
+
+  document.getElementById("group-title").textContent = g.title;
+  document.getElementById("group-meta").textContent =
+    g.files.length + " 个内容相同的文件 · 可释放 " + bytes(wasted) + " · " +
+    (g.photo ? PHOTOS[g.photo].w + " × " + PHOTOS[g.photo].h + " px" : g.ext + " 文件");
+
+  if (!state.previewId || !g.files.some(f => f.id === state.previewId)) {
+    state.previewId = dec.keepId;
+  }
+
+  g.files.forEach((file, idx) => {
+    const d = dec.decisions[file.id];
+    const tile = document.createElement("div");
+    tile.className = "tile" +
+      (d === "del" ? " mark-del" : " mark-keep") +
+      (file.id === state.previewId ? " focused" : "");
+
+    const thumb = document.createElement("div");
+    thumb.className = "thumb";
+    const img = imgFor(file.photo);
+    if (img) thumb.appendChild(img);
+    else {
+      const ext = document.createElement("div");
+      ext.className = "ext";
+      ext.textContent = file.ext;
+      thumb.appendChild(ext);
+    }
+    const flag = document.createElement("span");
+    flag.className = "flag badge " + (d === "del" ? "del" : "keep");
+    flag.textContent = d === "del" ? "删除" : "保留";
+    thumb.appendChild(flag);
+
+    const rank = document.createElement("span");
+    rank.className = "rank";
+    rank.textContent = idx + 1;
+    thumb.appendChild(rank);
+
+    tile.appendChild(thumb);
+
+    const body = document.createElement("div");
+    body.className = "tile-body";
+    body.innerHTML =
+      '<div class="tile-name">' + esc(file.name) + "</div>" +
+      '<div class="tile-path">…' + esc(dirOf(file.path).slice(-26)) + "</div>";
+
+    const sub = document.createElement("div");
+    sub.className = "tile-sub";
+    const s = document.createElement("span");
+    s.className = "s";
+    s.textContent = bytes(file.bytes);
+    const toggle = document.createElement("button");
+    toggle.className = "tile-toggle " + (d === "del" ? "del" : "keep");
+    toggle.textContent = d === "del" ? "改为保留" : "改为删除";
+    toggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      file.override = d === "del" ? "keep" : "del";
+      state.previewId = file.id;
+      render();
+    });
+    sub.appendChild(s);
+    sub.appendChild(toggle);
+    body.appendChild(sub);
+    tile.appendChild(body);
+
+    tile.addEventListener("click", () => {
+      state.previewId = file.id;
+      render();
+    });
+
+    host.appendChild(tile);
+  });
+}
+
+/* ============================================================
+   Render: preview
+   ============================================================ */
+function renderPreview() {
+  const g = curGroup();
+  const stage = document.getElementById("pv-stage");
+  const nameEl = document.getElementById("pv-name");
+  const pathEl = document.getElementById("pv-path");
+  const rows = document.getElementById("pv-rows");
+  stage.innerHTML = ""; rows.innerHTML = "";
+
+  if (!g) { nameEl.textContent = "—"; pathEl.textContent = "—"; return; }
+  const file = g.files.find(f => f.id === state.previewId) || g.files[0];
+  const dec = decide(g);
+  const d = dec.decisions[file.id];
+
+  const img = imgFor(file.photo);
+  if (img) stage.appendChild(img);
+  else { const e = document.createElement("div"); e.className = "ext"; e.textContent = file.ext; stage.appendChild(e); }
+
+  nameEl.textContent = file.name;
+  pathEl.textContent = file.path;
+
+  const items = [
+    ["判定", d === "del" ? "移入回收站" : "保留"],
+    ["大小", bytes(file.bytes)],
+    ["分辨率", file.w ? file.w + " × " + file.h : "—"],
+    ["修改时间", file.mtime],
+    ["所在磁盘", file.path.slice(0, 2) === "E:" ? "E: USB 2.0" : "D: NVMe"],
+    ["BLAKE3", hashFor(g.id).slice(0, 16) + "…"]
+  ];
+  const fullHash = hashFor(g.id);
+  items.forEach(([k, v]) => {
+    const row = document.createElement("div");
+    row.className = "pv-row" + (k === "BLAKE3" ? " hash" : "");
+    if (k === "BLAKE3") { row.title = fullHash + "（全组 " + g.files.length + " 份文件共用此哈希）"; }
+    row.innerHTML = '<span class="k">' + k + '</span><span class="v">' + esc(v) + "</span>";
+    rows.appendChild(row);
+  });
+
+  const actions = document.getElementById("pv-actions");
+  actions.innerHTML = "";
+  const dir = dirOf(file.path);
+  const protectedHere = state.protectedFolders.includes(dir);
+  const b1 = document.createElement("button");
+  b1.className = "btn sm";
+  b1.textContent = protectedHere ? "取消保护此文件夹" : "保护此文件夹";
+  b1.addEventListener("click", () => toggleFolder(dir));
+  actions.appendChild(b1);
+
+  const b2 = document.createElement("button");
+  b2.className = "btn ghost sm";
+  b2.textContent = "复制哈希";
+  b2.title = fullHash;
+  b2.addEventListener("click", () => toast("已复制 BLAKE3：" + fullHash.slice(0, 16) + "…"));
+  actions.appendChild(b2);
+}
+
+/* ============================================================
+   Render: footer + rules
+   ============================================================ */
+function renderFooter() {
+  let keep = 0, del = 0, freed = 0;
+  activeGroups().forEach(g => {
+    const dec = decide(g);
+    g.files.forEach(f => {
+      if (dec.decisions[f.id] === "del") { del++; freed += f.bytes; } else keep++;
+    });
+  });
+  document.getElementById("ab-keep").textContent = "保留 " + keep;
+  document.getElementById("ab-del").textContent = "移入回收站 " + del;
+  document.getElementById("ab-sub").textContent = "释放 " + bytes(freed);
+  document.getElementById("btn-exec").disabled = del === 0;
+}
+
+let popOpen = false;
+
+/* 当前结果里出现过的文件夹，按文件数排序 —— 快速勾选的数据源 */
+function folderCandidates() {
+  const map = new Map();
+  state.groups.forEach(g => g.files.forEach(f => {
+    const d = dirOf(f.path);
+    map.set(d, (map.get(d) || 0) + 1);
+  }));
+  return Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, 40);
+}
+function toggleFolder(dir) {
+  if (state.protectedFolders.includes(dir)) {
+    state.protectedFolders = state.protectedFolders.filter(x => x !== dir);
+  } else {
+    state.protectedFolders.push(dir);
+  }
+  render();
+}
+
+function buildPopover() {
+  const pop = document.createElement("div");
+  pop.className = "popover";
+  const head = document.createElement("div");
+  head.className = "pop-head";
+  head.textContent = "勾选的文件夹在同一组里优先保留；这里只列本次扫描出现过的文件夹。";
+  pop.appendChild(head);
+
+  const rows = folderCandidates();
+  if (!rows.length) {
+    const empty = document.createElement("div");
+    empty.className = "pop-empty";
+    empty.textContent = "结果里还没有文件夹";
+    pop.appendChild(empty);
+    return pop;
+  }
+  rows.forEach(([dir, n]) => {
+    const on = state.protectedFolders.includes(dir);
+    const row = document.createElement("button");
+    row.className = "pop-row" + (on ? " on" : "");
+    row.innerHTML =
+      '<span class="pop-check">' + (on ? "✓" : "") + "</span>" +
+      '<span class="fp">' + esc(dir) + "</span>" +
+      '<span class="fc">' + n + " 个</span>";
+    row.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleFolder(dir);
+    });
+    pop.appendChild(row);
+  });
+  return pop;
+}
+
+function renderRules() {
+  document.querySelectorAll(".chip[data-rule]").forEach(chip => {
+    const on = !!state.rules[chip.dataset.rule];
+    chip.classList.toggle("on", on);
+    chip.classList.toggle("off", !on);
+  });
+
+  const tags = document.querySelector(".rulesbar .sel-tags");
+  tags.innerHTML = '<span class="faint" style="font-size:var(--fs-sm)">保护</span>';
+
+  state.protectedFolders.forEach(p => {
+    const t = document.createElement("span");
+    t.className = "tag";
+    t.innerHTML = esc(p) + ' <span class="x" title="取消保护">×</span>';
+    t.querySelector(".x").addEventListener("click", () => toggleFolder(p));
+    tags.appendChild(t);
+  });
+
+  /* 空态提示 + 添加入口：删光了也能配置回来 */
+  if (!state.protectedFolders.length) {
+    const hint = document.createElement("span");
+    hint.className = "faint";
+    hint.style.fontSize = "var(--fs-sm)";
+    hint.textContent = "未设置";
+    tags.appendChild(hint);
+  }
+
+  const wrap = document.createElement("div");
+  wrap.className = "protect-wrap";
+  const btn = document.createElement("button");
+  btn.className = "btn ghost sm";
+  btn.id = "btn-protect";
+  btn.innerHTML =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>保护文件夹';
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    popOpen = !popOpen;
+    render();
+  });
+  wrap.appendChild(btn);
+  if (popOpen) wrap.appendChild(buildPopover());
+  tags.appendChild(wrap);
+
+  /* 改判痕迹必须可见，但不许挪动别的元素：
+     放进底部执行条的固定槽位（宽度恒定），不再挂规则栏 —— 规则栏里它会挤开整排芯片。 */
+  const slot = document.getElementById("ab-ovs");
+  if (slot) {
+    const ov = countOverrides();
+    slot.innerHTML = "";
+    if (ov) {
+      const chip = document.createElement("button");
+      chip.className = "ovs";
+      chip.title = "手动改判 " + ov + " 处 · 点这里恢复规则结果（Ctrl+Z 可逐步撤销）";
+      chip.innerHTML = '<span class="bang">!</span>改判 ' + ov + ' 处 · 恢复规则结果';
+      chip.addEventListener("click", resetToRules);
+      slot.appendChild(chip);
+    } else {
+      const idle = document.createElement("span");
+      idle.className = "idle";
+      idle.textContent = "全部按规则判定";
+      slot.appendChild(idle);
+    }
+  }
+}
+
+function render() {
+  if (state.view === "results") {
+    if (state.liveCount != null) {
+      const live = activeGroups();
+      if (live.length && !live.some(g => g.id === state.groupId)) {
+        state.groupId = live[0].id;
+        const g = curGroup();
+        state.previewId = g ? decide(g).keepId : null;
+      }
+    }
+    renderDiag();
+    renderGroupList();
+    renderFiles();
+    renderPreview();
+    renderFooter();
+    renderRules();
+    renderSortUI();
+    updateTabCounts();
+    if (state.cmp.on) renderCompare();
+  }
+}
+
+/* ============================================================
+   诊断条：结果比预期少时，必须说清是哪一道闸门挡的
+   ============================================================ */
+function renderDiag() {
+  const box = document.getElementById("diag");
+  if (!box) return;
+  const d = state.diag;
+  if (!d) { box.className = "diag hidden"; box.innerHTML = ""; return; }
+  box.className = "diag" + (d.tone ? " " + d.tone : "");
+  box.innerHTML = "";
+
+  const head = document.createElement("div");
+  head.className = "diag-head";
+  head.innerHTML = "<span>" + esc(d.title) + "</span><span class='x' title='关闭诊断'>×</span>";
+  head.querySelector(".x").addEventListener("click", () => { state.diag = null; renderDiag(); });
+  box.appendChild(head);
+
+  if (d.sub) {
+    const s = document.createElement("div");
+    s.className = "diag-sub";
+    s.textContent = d.sub;
+    box.appendChild(s);
+  }
+  if (d.rows && d.rows.length) {
+    const wrap = document.createElement("div");
+    wrap.className = "diag-rows";
+    d.rows.forEach(r => {
+      const row = document.createElement("div");
+      row.className = "diag-row";
+      row.innerHTML = '<span class="n num">' + esc(r.n) + "</span><span>" + esc(r.text) + "</span>" +
+        (r.why ? '<span class="why">' + esc(r.why) + "</span>" : "");
+      wrap.appendChild(row);
+    });
+    box.appendChild(wrap);
+  }
+  if (d.acts && d.acts.length) {
+    const acts = document.createElement("div");
+    acts.className = "diag-acts";
+    d.acts.forEach(a => {
+      const b = document.createElement("button");
+      b.className = "btn sm" + (a.ghost ? " ghost" : "");
+      b.textContent = a.label;
+      b.addEventListener("click", a.run);
+      acts.appendChild(b);
+    });
+    box.appendChild(acts);
+  }
+}
+
+function showFilterDiag() {
+  state.diag = {
+    tone: "empty",
+    title: "为什么可能看着有一样的，结果却是空的",
+    sub: "每一道闸门都会静默地排除文件。下面是本次扫描被挡掉的数量 —— 这些数字在 Czkawka 那类工具里是看不到的。",
+    rows: [
+      { n: "12,847", text: "小于「最小文件 64 KB」", why: "缩略图、sidecar 通常在这之下" },
+      { n: "208,500", text: "非图片，被「只比对图片」跳过", why: "视频/压缩包里的同图不在候选内" },
+      { n: "41,208", text: "E:\\备份 未勾选「包含子目录」", why: "只扫了顶层目录" },
+      { n: "3,204", text: "字节不同但视觉相同", why: "重新压缩或改过 EXIF —— 只有相似图能发现" }
+    ],
+    acts: [
+      { label: "把最小文件降到 0 并重扫", run: () => toast("原型：将以 最小文件 0 重新扫描") },
+      { label: "包含所有子目录", ghost: true, run: () => toast("原型：将把 2 个位置的递归开关全部打开") },
+      { label: "相似图比对（v1.1）", ghost: true, run: () => toast("相似图（dHash）排在 v1.1，见设计文档 §8.8") }
+    ]
+  };
+  renderDiag();
+}
+
+function updateTabCounts() {
+  const imgs = state.groups.filter(g => g.kind === "image").length;
+  const fil = state.groups.filter(g => g.kind === "file").length;
+  const visImg = state.liveCount == null ? imgs : Math.min(imgs, state.liveCount);
+  const visFil = state.liveCount == null ? fil : Math.max(0, Math.min(fil, state.liveCount - imgs));
+  const ns = document.querySelectorAll("#tabs .tab .n");
+  if (ns[0]) ns[0].textContent = visImg + " 组";
+  if (ns[1]) ns[1].textContent = visFil + " 组";
+}
+
+/* ============================================================
+   Actions
+   ============================================================ */
+function selectGroup(id) {
+  state.groupId = id;
+  const g = curGroup();
+  state.previewId = g ? decide(g).keepId : null;
+  render();
+}
+
+/* ============================================================
+   左侧导航（WinUI NavigationView 的 LeftCompact）
+   ============================================================ */
+const NAV = [
+  { id: "setup", label: "扫描设置", icon: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/>' },
+  { id: "scan", label: "扫描进度", icon: '<path d="M3 12h4l2.5-7 4 14 2.5-7h5"/>' },
+  { id: "results", label: "重复结果", icon: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A2.5 2.5 0 0012.5 3h-6A3.5 3.5 0 003 6.5v6A2.5 2.5 0 005.5 15"/>' },
+  { id: "cache", label: "缓存与索引", icon: '<ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/><path d="M5 11.5v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/>' }
+];
+
+function navState(id) {
+  if (id === "setup") return state.scanStarted ? "done" : "doing";
+  if (id === "scan") return state.hasResults ? "done" : state.scanStarted ? "doing" : "";
+  if (id === "results") return state.hasResults ? "done" : "";
+  return "";
+}
+
+function renderRail() {
+  const host = document.getElementById("rail-items");
+  if (!host) return;
+  host.innerHTML = "";
+  NAV.forEach(it => {
+    const st = navState(it.id);
+    const b = document.createElement("button");
+    b.className = "rail-item" + (state.view === it.id ? " on" : "");
+    b.dataset.nav = it.id;
+    b.title = it.label;
+    b.innerHTML =
+      '<span class="ri-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">' + it.icon + "</svg></span>" +
+      '<span class="ri-label">' + it.label + "</span>" +
+      '<span class="ri-state ' + st + '">' + (st === "done" ? "✓" : st === "doing" ? "●" : "") + "</span>" +
+      (it.id === "results" && state.stale ? '<span class="ri-dot"></span>' : "");
+    b.addEventListener("click", () => go(it.id));
+    host.appendChild(b);
+  });
+  document.getElementById("rail").classList.toggle("wide", !!state.navWide);
+}
+
+function go(id) {
+  if (id === "results" && !state.hasResults) return toast("还没有结果：先在「扫描设置」里扫一次");
+  if (id === "scan" && !state.scanStarted) return toast("还没开始扫描");
+  setView(id);
+}
+
+function confLabel(c) {
+  return c === "sample" ? "采样确认" : c === "byte" ? "全量 + 逐字节" : "全量确认";
+}
+
+/* 改配置不能让旧结果冒充新结果：标脏 + 顶部提示条 + 强制重扫才生效 */
+function markConfigDirty(label) {
+  if (state.hasResults && !state.stale) {
+    state.stale = true;
+    toast(label + " 已改动：当前结果基于旧配置，需要重新扫描");
+  }
+  renderRail();
+  renderCfgNote();
+  renderStale();
+}
+
+/* 设置页顶部那行"上一轮到底按什么配置扫的"——回到设置页时不用凭记忆 */
+function renderCfgNote() {
+  const host = document.getElementById("cfg-note");
+  if (!host) return;
+  if (!state.hasResults) {
+    host.className = "cfg-note";
+    host.textContent = "还没有结果：选定位置与确认级别后开始扫描";
+    return;
+  }
+  const swImgs = document.querySelector('[data-kind="images"]');
+  const imagesOnly = swImgs ? swImgs.classList.contains("on") : true;
+  const cur = confLabel(state.conf) + " · " + (imagesOnly ? "仅图片" : "全部文件") + " · 最小 64 KB";
+  if (state.stale) {
+    host.className = "cfg-note warn";
+    host.textContent = "配置已改动：结果仍基于「" + confLabel(state.scanConf) + "」，重扫后才会用「" + cur + "」";
+  } else {
+    host.className = "cfg-note";
+    host.textContent = "当前结果基于「" + cur + "」";
+  }
+}
+
+function renderStale() {
+  const host = document.getElementById("stale");
+  if (!host) return;
+  const show = state.view === "results" && state.stale;
+  host.classList.toggle("hidden", !show);
+  const exec = document.getElementById("btn-exec");
+  if (!show) {
+    if (exec) { exec.disabled = false; exec.title = ""; }
+    return;
+  }
+  document.getElementById("stale-sub").textContent =
+    "旧结果基于「" + confLabel(state.scanConf) + "」，当前配置是「" + confLabel(state.conf) +
+    "」。改配置必须重扫：否则下面的组和规则不是一回事。";
+  /* 过期结果不许直接执行：采样确认过的"重复"在全量确认下可能根本不重复 */
+  if (exec) {
+    exec.disabled = true;
+    exec.title = "配置已改动：重扫后才能执行删除";
+  }
+}
+
+const VIEWS = ["setup", "scan", "results", "cache"];
+function setView(v) {
+  state.view = v;
+  VIEWS.forEach(name => {
+    document.getElementById("view-" + name).classList.toggle("hidden", name !== v);
+  });
+  renderRail();
+  renderCfgNote();
+  renderStale();
+  if (v === "results") render();
+}
+
+function toast(text, withUndo) {
+  const root = document.getElementById("toast-root");
+  root.innerHTML = "";
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = '<span class="ok">✓</span><span>' + esc(text) + "</span>";
+  if (withUndo) {
+    const btn = document.createElement("button");
+    btn.className = "undo";
+    btn.textContent = "撤销";
+    btn.addEventListener("click", () => {
+      if (typeof withUndo === "function") withUndo();
+      else if (state.undo) { state.groups = state.undo; state.undo = null; render(); }
+      root.innerHTML = "";
+    });
+    el.appendChild(btn);
+  }
+  root.appendChild(el);
+  setTimeout(() => { if (root.contains(el)) root.innerHTML = ""; }, 7000);
+}
+
+function openDeleteDialog() {
+  if (state.stale) return toast("配置已改动：重扫后才能执行删除");
+  const list = [];
+  activeGroups().forEach(g => {
+    const dec = decide(g);
+    g.files.forEach(f => { if (dec.decisions[f.id] === "del") list.push(f); });
+  });
+  if (!list.length) return;
+  const total = list.reduce((s, f) => s + f.bytes, 0);
+  const sample = list.slice(0, 6);
+
+  const root = document.getElementById("overlay-root");
+  root.innerHTML =
+    '<div class="scrim">' +
+      '<div class="dialog" role="dialog" aria-modal="true">' +
+        '<div class="dialog-head"><div class="dialog-title">将 ' + list.length + " 个文件移入回收站？</div></div>" +
+        '<div class="dialog-body">' +
+          "共 " + bytes(total) + "。文件移入系统回收站，可以从回收站或本应用的操作记录恢复。" +
+          '<div class="files">' +
+            sample.map(f =>
+              '<div class="frow"><span>' + esc(f.name) + '</span><span class="p">' + esc(dirOf(f.path)) + "</span></div>"
+            ).join("") +
+            (list.length > sample.length ? '<div class="frow"><span class="muted">还有 ' + (list.length - sample.length) + ' 个…</span></div>' : "") +
+          "</div>" +
+        "</div>" +
+        '<div class="dialog-foot">' +
+          '<button class="btn" data-act="cancel">取消</button>' +
+          '<button class="btn danger" data-act="confirm">移入回收站</button>' +
+        "</div>" +
+      "</div>" +
+    "</div>";
+
+  root.querySelector('[data-act="cancel"]').addEventListener("click", () => { root.innerHTML = ""; });
+  root.querySelector(".scrim").addEventListener("click", (e) => {
+    if (e.target.classList.contains("scrim")) root.innerHTML = "";
+  });
+  root.querySelector('[data-act="confirm"]').addEventListener("click", () => {
+    state.undo = JSON.parse(JSON.stringify(state.groups));
+    const ids = new Set(list.map(f => f.id));
+    state.groups = state.groups
+      .map(g => Object.assign({}, g, { files: g.files.filter(f => !ids.has(f.id)) }))
+      .filter(g => g.files.length >= 2);
+    liveDeleted += list.length;
+    liveFreed += total;
+    if (!curGroup()) {
+      const nxt = filteredGroups()[0];
+      state.groupId = nxt ? nxt.id : null;
+      state.previewId = nxt ? decide(nxt).keepId : null;
+    }
+    root.innerHTML = "";
+    render();
+    toast("已移入回收站 " + list.length + " 个文件 · " + bytes(total), true);
+  });
+}
+
+let liveDeleted = 0, liveFreed = 0;
+
+/* ============================================================
+   Scan simulation
+   ============================================================ */
+/* ============================================================
+   Scan simulation：四段台账 + 每设备吞吐 + 事件流
+   ============================================================ */
+let scanTimer = null, scanPaused = false;
+
+const SCAN_DEFAULTS = [
+  "FSCTL_ENUM_USN_DATA · 直读文件表，不走目录遍历",
+  "零 I/O，先砍掉大小唯一的文件",
+  "单次顺序读 · 已知格式跳过可变长头部",
+  "从前缀处续算，不重读 · 按 LCN 排序读"
+];
+const SCAN_PATHS = [
+  "D:\\Photos\\2024\\IMG_0412.jpg",
+  "E:\\备份\\2024\\DSC_8821.NEF",
+  "D:\\Photos\\2019\\生日\\IMG_2031.jpg",
+  "E:\\备份\\截图\\屏幕截图 2023-08-14.png",
+  "D:\\Photos\\原片\\_MG_7741.CR2"
+];
+
+/* 文件流水：每行一个真实处理过的文件，可筛 */
+function appendFeedRow(kind, path, size) {
+  const box = document.getElementById("feed");
+  const row = document.createElement("div");
+  row.className = "feed-row " + kind;
+  row.dataset.kind = kind;
+  row.innerHTML = '<span class="st"></span><span class="p">' + esc(path) + '</span><span class="sz">' + size + "</span>";
+  if (state.feedFilter !== "all" && state.feedFilter !== kind) row.style.display = "none";
+  const near = box.scrollTop + box.clientHeight >= box.scrollHeight - 40;
+  box.appendChild(row);
+  while (box.children.length > 200) box.removeChild(box.firstChild);
+  if (near) box.scrollTop = box.scrollHeight;
+}
+function applyFeedFilter() {
+  document.querySelectorAll("#feed .feed-row").forEach(r => {
+    r.style.display = (state.feedFilter === "all" || state.feedFilter === r.dataset.kind) ? "" : "none";
+  });
+  document.querySelectorAll("#feed-filter button").forEach(b => b.classList.toggle("on", b.dataset.feed === state.feedFilter));
+}
+document.querySelectorAll("#feed-filter button").forEach(b => {
+  b.addEventListener("click", () => { state.feedFilter = b.dataset.feed; applyFeedFilter(); });
+});
+
+function runScan() {
+  state.scanStarted = true;
+  state.scanConf = state.conf;
+  state.stale = false;
+  state.hasResults = false;
+  state.visited.scan = true;
+  setView("scan");
+  if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+  scanPaused = false;
+  document.getElementById("pause-scan").textContent = "暂停";
+
+  const el = (id) => document.getElementById(id);
+  const rows = [0, 1, 2, 3].map(i => document.querySelector('.stg[data-stg="' + i + '"]'));
+  const totalBar = el("total-bar"), pctEl = el("total-pct"), subEl = el("total-sub");
+  const spark = el("spark"), log = el("log");
+  const nvEl = el("dev-nvme-rate"), usbEl = el("dev-usb-rate");
+  const stCand = el("st-cand"), stDups = el("st-dups"), stFreed = el("st-freed"), stCache = el("st-cache");
+  const fRead = el("f-read"), fRate = el("f-rate"), fEta = el("f-eta");
+  const fSkip = el("f-skip"), fFail = el("f-fail");
+
+  rows.forEach((r, i) => {
+    r.classList.remove("done", "on");
+    delete r.dataset.l1;
+    delete r.dataset.l2;
+    delete r.dataset.logged;
+    r.querySelector(".stg-idx").textContent = String(i + 1);
+    r.querySelector("[data-bar]").style.width = "0%";
+    r.querySelector("[data-n]").textContent = "—";
+    r.querySelector("[data-sub]").textContent = SCAN_DEFAULTS[i];
+  });
+  rows[0].classList.add("on");
+  totalBar.style.width = "0%";
+  pctEl.textContent = "0%";
+  subEl.textContent = "已用 0:00 · 剩余估算中";
+  log.innerHTML = "";
+  spark.innerHTML = "";
+  for (let i = 0; i < 30; i++) spark.appendChild(document.createElement("i"));
+  [fRead, fRate, fEta].forEach(n => n.textContent = "—");
+  fSkip.textContent = "0"; fFail.textContent = "0";
+  stCand.textContent = "0"; stDups.textContent = "0";
+  stFreed.textContent = "—"; stCache.textContent = "0";
+  nvEl.textContent = "—"; usbEl.textContent = "—";
+
+  const feedBox = el("feed");
+  feedBox.innerHTML = "";
+  el("feed-stat").textContent = "—";
+  el("scan-dock").classList.add("hidden");
+  state.scanLive = false;
+  state.liveCount = 0;
+  state.diag = null;
+  const cnt = { cand: 0, uniq: 0, skip: 0, fail: 0 };
+
+  const t0 = performance.now();
+  const FILES = 620809, CANDS = 173204, GROUPS = 41806;
+  const PLAN = [
+    { dur: 11, w: 4 },
+    { dur: 5,  w: 3 },
+    { dur: 42, w: 23 },
+    { dur: 62, w: 70 }
+  ];
+  let stage = 0, p = 0, simSeconds = 0, dups = 0, readGB = 0;
+  const fmt = (n) => Math.round(n).toLocaleString("en-US");
+  const mmss = (s) => Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0");
+
+  function pushLog(text, warn) {
+    const row = document.createElement("div");
+    row.className = "log-row" + (warn ? " warn" : "");
+    const s = Math.round((performance.now() - t0) / 1000);
+    row.innerHTML = '<span class="t">' + mmss(s) + "</span><span>" + esc(text) + "</span>";
+    log.appendChild(row);
+    while (log.children.length > 8) log.removeChild(log.firstChild);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  pushLog("位置 D:\\Photos（NVMe） · E:\\备份（USB 2.0）已加入队列");
+
+  scanTimer = setInterval(() => {
+    if (scanPaused) return;
+    const cur = rows[stage];
+
+    if (stage === 0) {
+      cur.querySelector("[data-n]").textContent = fmt(FILES * p / 100) + " / 620,809";
+      cur.querySelector("[data-sub]").textContent = "FSCTL_ENUM_USN_DATA · 元数据已读 " + (1.9 * p / 100).toFixed(2) + " GB";
+      if (p > 8 && !cur.dataset.logged) {
+        cur.dataset.logged = "1";
+        pushLog("MFT 枚举完成 620,809 条，用时 11.4 秒");
+      }
+    } else if (stage === 1) {
+      cur.querySelector("[data-n]").textContent = fmt(86412 * p / 100) + " 组候选";
+      cur.querySelector("[data-sub]").textContent = "零 I/O · 已分出 " + fmt(94120 * p / 100) + " 个大小组";
+      stCand.textContent = fmt(CANDS * p / 100);
+    } else if (stage === 2) {
+      cur.querySelector("[data-n]").textContent = fmt(CANDS * p / 100) + " / 173,204 个文件";
+      cur.querySelector("[data-sub]").textContent = "正在读 " + SCAN_PATHS[Math.floor(p / 20) % SCAN_PATHS.length] + " · 前缀 64 KB";
+      if (p > 6 && !cur.dataset.l1) {
+        cur.dataset.l1 = "1";
+        pushLog("索引命中 218,904 个文件，跳过哈希直接入组");
+        stCache.textContent = "218,904";
+      }
+      if (p > 45 && !cur.dataset.l2) {
+        cur.dataset.l2 = "1";
+        pushLog("USB 2.0 队列压到 1（实测 31 MB/s），不与 NVMe 争并发");
+      }
+    } else {
+      cur.querySelector("[data-n]").textContent = fmt(GROUPS * p / 100) + " / 41,806 组";
+      cur.querySelector("[data-sub]").textContent = "正在校验 " + SCAN_PATHS[(Math.floor(p / 15) + 2) % SCAN_PATHS.length] + " · 自 64 KB 续算，按 LCN 排序";
+      dups = GROUPS * p / 100;
+      stDups.textContent = fmt(dups);
+      stFreed.textContent = (412 * p / 100).toFixed(0) + " GB";
+      if (p > 18 && !cur.dataset.l1) {
+        cur.dataset.l1 = "1";
+        pushLog("跳过 3 个扫描期间被修改的文件（mtime 变化）", true);
+        fSkip.textContent = "3";
+      }
+      if (p > 52 && !cur.dataset.l2) {
+        cur.dataset.l2 = "1";
+        pushLog("E:\\备份 有 2 个文件读取失败（设备超时），已记入报告", true);
+        fFail.textContent = "2";
+      }
+    }
+
+    if (stage >= 2) {
+      const nv = stage === 2 ? 940 + Math.random() * 120 : 1180 + Math.random() * 110;
+      const usb = 29 + Math.random() * 3;
+      nvEl.textContent = (nv / 1000).toFixed(2) + " GB/s";
+      usbEl.textContent = usb.toFixed(0) + " MB/s";
+      [...spark.children].forEach((bar, i) => {
+        const h = 6 + Math.random() * 24 * (i > 20 ? 1 : 0.55);
+        bar.style.height = h + "px";
+        bar.classList.toggle("hot", i > 24);
+      });
+    }
+
+    readGB = 10.6 * (stage > 2 ? 1 : stage === 2 ? p / 100 : 0) +
+             21.4 * (stage > 3 ? 1 : stage === 3 ? p / 100 : 0);
+    fRead.textContent = readGB.toFixed(1) + " GB";
+    fRate.textContent = stage >= 2 ? (1.19 + Math.random() * 0.1).toFixed(2) + " GB/s" : "—";
+
+    /* 边扫边出结果：组是真实插入的，不是只有计数在动 */
+    const reveal = stage < 2 ? 0
+      : stage === 2 ? Math.floor(p / 100 * 4)
+      : 4 + Math.floor(p / 100 * 14);
+    const target = Math.min(18, reveal);
+    if (state.liveCount !== target) {
+      state.liveCount = target;
+      if (state.view === "results") render();
+    }
+
+    /* 文件流水：让用户看见"到底在扫哪些文件" */
+    for (let i = 0; i < (stage < 2 ? 3 : 2); i++) {
+      let kind = "uniq";
+      if (stage === 1) kind = Math.random() < 0.6 ? "cand" : "uniq";
+      else if (stage === 2) kind = Math.random() < 0.78 ? "cand" : "uniq";
+      else if (stage === 3) {
+        const r = Math.random();
+        kind = r < 0.88 ? "cand" : r < 0.96 ? "skip" : "fail";
+      }
+      cnt[kind]++;
+      appendFeedRow(kind, SCAN_PATHS[Math.floor(Math.random() * SCAN_PATHS.length)],
+        (0.4 + Math.random() * 11).toFixed(1) + " MB");
+    }
+    el("feed-stat").textContent =
+      "候选 " + fmt(cnt.cand) + " · 唯一 " + fmt(cnt.uniq) + " · 跳过 " + cnt.skip + " · 异常 " + cnt.fail;
+
+    const done = PLAN.reduce((acc, s, i) => acc + (i < stage ? s.w : i === stage ? s.w * p / 100 : 0), 0);
+    const total = Math.min(100, done);
+    totalBar.style.width = total + "%";
+    pctEl.textContent = total.toFixed(0) + "%";
+    const elapsed = (performance.now() - t0) / 1000;
+    const totalPlan = PLAN.reduce((a, s) => a + s.dur, 0);
+    const simTotal = 292;                               /* 假定的真实总时长（秒） */
+    subEl.textContent = "已用 " + mmss(elapsed * simTotal / (totalPlan * 0.12)) +
+      " · 剩余 " + mmss(Math.max(0, simTotal * (100 - total) / 100));
+    fEta.textContent = mmss(Math.max(0, simTotal * (100 - total) / 100));
+
+    /* 边扫边看：结果页顶部的 dock 同步 */
+    if (state.scanLive) {
+      el("dock-bar").style.width = total + "%";
+      el("dock-pct").textContent = total.toFixed(0) + "%";
+      el("dock-stage").textContent = ["枚举文件", "按大小分组", "前缀哈希", "全量校验"][Math.min(stage, 3)];
+      el("dock-out").textContent = "已确认 " + fmt(dups) + " 组";
+    }
+
+    p += 100 / PLAN[stage].dur;
+    if (p >= 100) {
+      cur.querySelector("[data-bar]").style.width = "100%";
+      cur.classList.remove("on");
+      cur.classList.add("done");
+      cur.querySelector(".stg-idx").textContent = "✓";
+      stage++;
+      p = 0;
+      if (stage < 4) {
+        rows[stage].classList.add("on");
+      } else {
+        clearInterval(scanTimer);
+        scanTimer = null;
+        totalBar.style.width = "100%";
+        pctEl.textContent = "100%";
+        subEl.textContent = "已完成 · 用时 4:52";
+        fEta.textContent = "0:00";
+        pushLog("扫描完成：41,806 组重复，预计可释放 412 GB");
+        state.liveCount = null;
+        state.diag = null;
+        state.hasResults = true;
+        state.stale = false;
+        renderRail();
+        if (state.scanLive) {
+          el("dock-stage").textContent = "扫描完成";
+          el("dock-bar").style.width = "100%";
+          el("dock-pct").textContent = "100%";
+          el("dock-out").textContent = "41,806 组";
+        }
+        setTimeout(() => {
+          setView("results");
+          toast("扫描完成 · 41,806 组重复 · 可释放 412 GB（列表为演示样本）");
+        }, 700);
+      }
+    }
+  }, 110);
+}
+
+
+/* ============================================================
+   对比：两张拖动 / 最多四张并排 / 差异叠加
+   ============================================================ */
+function cmpFile(id) {
+  const g = curGroup();
+  return g ? g.files.find(f => f.id === id) : null;
+}
+function cmpMedia(file) {
+  if (!file) return '<div class="noimg">—</div>';
+  if (file.photo) {
+    const img = imgFor(file.photo);
+    if (img) { img.setAttribute("alt", ""); return img.outerHTML; }
+  }
+  return '<div class="noimg">' + esc(file.ext) + "</div>";
+}
+function openCompare() {
+  const g = curGroup();
+  if (!g) return;
+  const dec = decide(g);
+  const a = g.files.find(f => f.id === dec.keepId) || g.files[0];
+  const b = g.files.find(f => f.id !== a.id) || a;
+  state.cmp = { on: true, mode: "split", split: 50, aId: a.id, bId: b.id };
+  document.getElementById("cmp").classList.remove("hidden");
+  renderCompare();
+}
+function closeCompare() {
+  state.cmp.on = false;
+  document.getElementById("cmp").classList.add("hidden");
+}
+function applySplit() {
+  const p = state.cmp.split;
+  document.getElementById("cmp-over").style.clipPath = "inset(0 " + (100 - p) + "% 0 0)";
+  document.getElementById("cmp-handle").style.left = p + "%";
+}
+function renderCompare() {
+  const g = curGroup();
+  if (!g) return;
+  const a = cmpFile(state.cmp.aId), b = cmpFile(state.cmp.bId);
+  const dec = decide(g);
+  document.getElementById("cmp-title").innerHTML =
+    esc(g.title) + "<span>" + g.files.length + " 个副本 · " +
+    (g.photo ? PHOTOS[g.photo].w + " × " + PHOTOS[g.photo].h + " px" : esc(g.ext)) + "</span>";
+
+  document.getElementById("cmp-under").innerHTML = cmpMedia(a);
+  document.getElementById("cmp-over").innerHTML = cmpMedia(b);
+  const tagA = document.getElementById("cmp-tag-a");
+  const tagB = document.getElementById("cmp-tag-b");
+  tagA.textContent = "A · " + (a ? a.name : "—") + (a && a.id === dec.keepId ? "（保留）" : "");
+  tagB.textContent = "B · " + (b ? b.name : "—") + (b && b.id === dec.keepId ? "（保留）" : "");
+  tagA.title = a ? a.path : "";
+  tagB.title = b ? b.path : "";
+
+  const stage = document.getElementById("cmp-stage");
+  const grid = document.getElementById("cmp-grid");
+  const isGrid = state.cmp.mode === "grid";
+  stage.classList.toggle("hidden", isGrid);
+  grid.classList.toggle("hidden", !isGrid);
+  stage.classList.toggle("mode-diff", state.cmp.mode === "diff");
+
+  if (isGrid) {
+    grid.innerHTML = "";
+    g.files.slice(0, 4).forEach((f, i) => {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.innerHTML = cmpMedia(f) + '<span class="lab">' + "ABCD"[i] + " · " + esc(f.name) + "</span>";
+      grid.appendChild(cell);
+    });
+  }
+
+  document.querySelectorAll("#cmp-modes button").forEach(btn =>
+    btn.classList.toggle("on", btn.dataset.cmp === state.cmp.mode));
+  document.getElementById("cmp-hint").textContent =
+    state.cmp.mode === "split" ? "拖动竖线，或 ← → 微调 · Esc 关闭"
+    : state.cmp.mode === "grid" ? "同屏最多 4 张，只列前 4 个副本 · Esc 关闭"
+    : "相同处变黑、不同处发亮（真实现为逐像素相减）· Esc 关闭";
+
+  applySplit();
+  renderCmpThumbs();
+}
+function renderCmpThumbs() {
+  const g = curGroup();
+  if (!g) return;
+  const host = document.getElementById("cmp-thumbs");
+  host.innerHTML = "";
+  g.files.forEach(f => {
+    const b = document.createElement("button");
+    b.className = "cmp-thumb" +
+      (f.id === state.cmp.aId ? " sel-a" : f.id === state.cmp.bId ? " sel-b" : "");
+    b.title = f.path;
+    b.innerHTML = cmpMedia(f) +
+      '<span class="nm">' + esc(f.name) + "</span>" +
+      (f.id === state.cmp.aId ? '<span class="rb">A</span>'
+        : f.id === state.cmp.bId ? '<span class="rb">B</span>' : "");
+    b.addEventListener("click", (e) => {
+      if (e.altKey) {
+        if (f.id === state.cmp.bId) state.cmp.bId = state.cmp.aId;
+        state.cmp.aId = f.id;
+      } else {
+        if (f.id === state.cmp.aId) state.cmp.aId = state.cmp.bId;
+        state.cmp.bId = f.id;
+      }
+      renderCompare();
+    });
+    host.appendChild(b);
+  });
+}
+
+
+document.querySelectorAll("[data-switch]").forEach(sw => {
+  sw.addEventListener("click", () => {
+    sw.classList.toggle("on");
+    /* data-affects="speed" 的开关只影响快慢，不改变结果集，所以不标脏 */
+    if (sw.dataset.affects === "result") {
+      markConfigDirty(sw.closest(".switch-row").querySelector("div div").textContent.trim());
+    }
+  });
+});
+
+document.getElementById("theme-btn").addEventListener("click", () => {
+  state.theme = state.theme === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", state.theme);
+});
+
+/* 点击保护区弹层外部时关闭 */
+document.addEventListener("click", (e) => {
+  if (!popOpen) return;
+  if (e.target.closest(".protect-wrap")) return;
+  popOpen = false;
+  render();
+});
+
+/* 确认级别：真正改变读多少、多久 —— 不是装饰性开关 */
+const CONF_PRESET = {
+  sample: { full: "—（跳过）", nvme: "约 24 秒", usb: "约 6 分钟", note: "只读前缀，最快。结果里会标注“采样确认”，适合先看一眼再决定要不要补跑。" },
+  full:   { full: "21.4 GB", nvme: "约 2 分 10 秒", usb: "约 46 分钟", note: "从前缀续算到文件尾，不重读。同一份数据在两块盘上差 20 倍，所以分开报。" },
+  byte:   { full: "21.4 GB × 2（含复核）", nvme: "约 4 分 20 秒", usb: "约 1 小时 32 分", note: "对“即将删除”的文件再逐字节比一次，零误删，代价是再读一遍盘。" }
+};
+function applyConf(level) {
+  document.querySelectorAll("#conf-seg button").forEach(b => b.classList.toggle("on", b.dataset.conf === level));
+  const p = CONF_PRESET[level];
+  document.getElementById("est-full").querySelector(".est-value").textContent = p.full;
+  document.getElementById("est-nvme").textContent = p.nvme;
+  document.getElementById("est-usb").textContent = p.usb;
+  document.getElementById("est-note").textContent = p.note;
+  document.getElementById("total-conf").textContent =
+    "确认级别：" + (level === "sample" ? "采样确认" : level === "byte" ? "全量 + 逐字节复核" : "全量哈希（BLAKE3）");
+}
+document.querySelectorAll("#conf-seg button").forEach(b => {
+  b.addEventListener("click", () => {
+    if (state.conf === b.dataset.conf) return;
+    state.conf = b.dataset.conf;
+    applyConf(b.dataset.conf);
+    markConfigDirty("确认级别");
+  });
+});
+
+/* 导航：折叠 / 展开、配置过期后的两个出口、缓存页按钮 */
+document.getElementById("rail-toggle").addEventListener("click", () => {
+  state.navWide = !state.navWide;
+  renderRail();
+});
+
+document.getElementById("stale-rescan").addEventListener("click", () => runScan());
+document.getElementById("stale-restore").addEventListener("click", () => {
+  state.conf = state.scanConf || "full";
+  applyConf(state.conf);
+  state.stale = false;
+  renderRail();
+  renderStale();
+  toast("已还原为产出当前结果的配置");
+});
+
+document.getElementById("btn-cache-clean").addEventListener("click", () => {
+  toast("原型：清空 620,809 条索引条目（原文件不受影响）");
+});
+document.getElementById("btn-cache-rebuild").addEventListener("click", () => {
+  toast("原型：重建索引 = 删除条目后冷扫一次，约 4 分 38 秒");
+});
+
+document.getElementById("dropzone").addEventListener("click", () => toast("原型：这里会打开系统文件夹选择框"));
+
+document.getElementById("start-scan").addEventListener("click", runScan);
+document.getElementById("peek-results").addEventListener("click", () => {
+  state.scanLive = true;
+  document.getElementById("scan-dock").classList.remove("hidden");
+  setView("results");
+});
+document.getElementById("dock-back").addEventListener("click", () => setView("scan"));
+document.getElementById("pause-scan").addEventListener("click", (e) => {
+  scanPaused = !scanPaused;
+  e.target.textContent = scanPaused ? "继续" : "暂停";
+  const sub = document.getElementById("total-sub");
+  if (scanPaused) sub.textContent = "已暂停 · 已完成部分随时可查看";
+});
+document.getElementById("stop-scan").addEventListener("click", () => {
+  if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+  scanPaused = false;
+  document.getElementById("pause-scan").textContent = "暂停";
+  const got = state.liveCount == null ? 18 : state.liveCount;
+  state.hasResults = true;   /* 中止也算"有结果"，否则导航会把用户锁在扫描页 */
+  state.diag = {
+    tone: got === 0 ? "empty" : "",
+    title: got === 0 ? "已中止 · 还没有结果" : "已中止 · 只确认了 " + got + " 组",
+    sub: "剩下的组不是「没有重复」，而是「还没轮到」。已扫到的部分保留着，续扫会从断点继续。",
+    rows: [
+      { n: "停下时", text: "在全量校验阶段", why: "前缀阶段已完成" },
+      { n: (41806 - got) + " 组", text: "还在队列里，尚未确认", why: "这部分才是白等的来源" },
+      { n: "已读", text: "21.4 GB / 34.2 GB", why: "共 2 个位置" }
+    ],
+    acts: [
+      { label: "继续扫描", run: () => runScan() },
+      { label: "为什么是空的？", ghost: true, run: showFilterDiag },
+      { label: "导出已有结果", ghost: true, run: () => toast("原型：导出 CSV（含路径、大小、BLAKE3）") }
+    ]
+  };
+  setView("results");
+});
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === tab));
+    state.tab = tab.dataset.tab;
+    const first = filteredGroups()[0];
+    state.groupId = first ? first.id : null;
+    state.previewId = first ? decide(first).keepId : null;
+    render();
+  });
+});
+
+document.querySelectorAll(".chip[data-rule]").forEach(chip => {
+  chip.addEventListener("click", () => {
+    state.rules[chip.dataset.rule] = !state.rules[chip.dataset.rule];
+    render();
+  });
+});
+
+document.getElementById("filter-input").addEventListener("input", (e) => {
+  state.filter = e.target.value;
+  render();
+});
+
+document.getElementById("rescan").addEventListener("click", () => runScan());
+document.getElementById("btn-keep-one").addEventListener("click", () => {
+  const g = curGroup();
+  if (!g) return;
+  const keep = decide(g).keepId;
+  pushHistory("组内只保留一项");
+  g.files.forEach(f => { f.override = f.id === keep ? "keep" : "del"; });
+  render();
+});
+
+document.getElementById("btn-del-rest").addEventListener("click", () => {
+  const g = curGroup();
+  if (!g) return;
+  const keep = decide(g).keepId;
+  pushHistory("组内其余标记删除");
+  g.files.forEach(f => { f.override = f.id === keep ? "keep" : "del"; });
+  render();
+  openDeleteDialog();
+});
+
+document.getElementById("btn-all-keep").addEventListener("click", () => {
+  pushHistory("全部保留");
+  activeGroups().forEach(g => g.files.forEach(f => { f.override = "keep"; }));
+  render();
+  toast("已全部保留 · 可撤销", undoDecision);
+});
+
+document.getElementById("btn-undo").addEventListener("click", undoDecision);
+document.getElementById("btn-redo").addEventListener("click", redoDecision);
+
+document.getElementById("btn-exec").addEventListener("click", openDeleteDialog);
+document.getElementById("btn-reveal").addEventListener("click", () => toast("原型：会在资源管理器中定位该文件"));
+document.getElementById("btn-compare").addEventListener("click", openCompare);
+document.getElementById("cmp-close").addEventListener("click", closeCompare);
+document.getElementById("cmp-swap").addEventListener("click", () => {
+  const t = state.cmp.aId;
+  state.cmp.aId = state.cmp.bId;
+  state.cmp.bId = t;
+  renderCompare();
+});
+document.querySelectorAll("#cmp-modes button").forEach(b => {
+  b.addEventListener("click", () => { state.cmp.mode = b.dataset.cmp; renderCompare(); });
+});
+
+/* 拖动分割线：pointer 事件，capture 保证移出舞台也跟手 */
+(function bindCmpDrag() {
+  const stage = document.getElementById("cmp-stage");
+  let drag = false;
+  const setFrom = (e) => {
+    const r = stage.getBoundingClientRect();
+    const p = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
+    state.cmp.split = p;
+    applySplit();
+  };
+  stage.addEventListener("pointerdown", (e) => {
+    if (state.cmp.mode !== "split") return;
+    drag = true;
+    stage.setPointerCapture(e.pointerId);
+    setFrom(e);
+  });
+  stage.addEventListener("pointermove", (e) => { if (drag) setFrom(e); });
+  stage.addEventListener("pointerup", () => { drag = false; });
+  stage.addEventListener("pointercancel", () => { drag = false; });
+})();
+
+/* 排序菜单 */
+document.getElementById("sort-btn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const m = document.getElementById("sort-menu");
+  m.classList.toggle("hidden");
+  document.getElementById("sort-btn").setAttribute("aria-expanded", String(!m.classList.contains("hidden")));
+});
+document.querySelectorAll("#sort-menu button").forEach(b => {
+  b.addEventListener("click", () => {
+    const k = b.dataset.sort;
+    if (state.sort.key === k) state.sort.dir = state.sort.dir === "asc" ? "desc" : "asc";
+    else state.sort = { key: k, dir: "desc" };
+    document.getElementById("sort-menu").classList.add("hidden");
+    render();
+  });
+});
+document.addEventListener("click", (e) => {
+  const m = document.getElementById("sort-menu");
+  if (!m || m.classList.contains("hidden")) return;
+  if (e.target.closest("#sort-menu") || e.target.closest("#sort-btn")) return;
+  m.classList.add("hidden");
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+
+  /* 对比层打开时独占键盘：← → 推线，空格换边，Esc 退出 */
+  if (state.cmp.on) {
+    if (e.key === "Escape") { e.preventDefault(); closeCompare(); return; }
+    if (e.key === " " || e.key === "Tab") {
+      e.preventDefault();
+      const t = state.cmp.aId;
+      state.cmp.aId = state.cmp.bId;
+      state.cmp.bId = t;
+      renderCompare();
+      return;
+    }
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      if (state.cmp.mode !== "split") return;
+      const step = e.shiftKey ? 10 : 1;
+      state.cmp.split = Math.max(0, Math.min(100, state.cmp.split + (e.key === "ArrowRight" ? step : -step)));
+      applySplit();
+      return;
+    }
+    return;
+  }
+
+  if (state.view !== "results") return;
+  const list = filteredGroups();
+  const idx = list.findIndex(g => g.id === state.groupId);
+  if (e.key === "j" || e.key === "ArrowDown") {
+    e.preventDefault();
+    if (idx < list.length - 1) selectGroup(list[idx + 1].id);
+  } else if (e.key === "k" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if (idx > 0) selectGroup(list[idx - 1].id);
+  } else if (e.key === "Escape") {
+    document.getElementById("overlay-root").innerHTML = "";
+    if (popOpen) { popOpen = false; render(); }
+  } else if (e.key === "x") {
+    const g = curGroup();
+    if (!g) return;
+    const file = g.files.find(f => f.id === state.previewId);
+    if (!file) return;
+    const d = decide(g).decisions[file.id];
+    pushHistory("改判 " + file.name);
+    file.override = d === "del" ? "keep" : "del";
+    render();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    if (e.shiftKey) redoDecision(); else undoDecision();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+    e.preventDefault();
+    redoDecision();
+  } else if (/^[1-9]$/.test(e.key)) {
+    const g = curGroup();
+    if (!g) return;
+    const file = g.files[Number(e.key) - 1];
+    if (file) { state.previewId = file.id; render(); }
+  }
+});
+
+/* first paint */
+renderRules();
+renderRail();
+renderCfgNote();
+renderStale();
+</script>
+</body>
+</html>
