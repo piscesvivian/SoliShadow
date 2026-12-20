@@ -18,12 +18,10 @@ use crate::state::{human, AppState, CompareMode, GroupRow, Page, SortKey};
 use dupfind_core::{Confirm, Stage};
 mod cache;
 mod compare;
-mod layout;
 mod progress;
 mod results;
 mod setup;
 
-pub(crate) use layout::Layout;
 
 const PAGE_HEAD: f32 = 104.;
 const NAV_W: f32 = 255.;
@@ -358,8 +356,7 @@ impl AppState {
         // 排序管的是"组"的先后，所以它属于组列表的表头，不属于规则栏。
         // 放规则栏那一行在 890 DIP 宽度下必被挤出去，还占高度。
         h_flex()
-            .w(px(Layout::with_nav(self.frame.0, self.frame.1, self.nav_w()).content_w))
-            .h(px(Layout::with_nav(self.frame.0, self.frame.1, self.nav_w()).sort_h))
+            .w_full()
             .min_h_0()
             .flex_shrink_0()
             .overflow_hidden()
@@ -451,12 +448,9 @@ impl AppState {
         let keep_n: usize = self.groups.iter().map(|g| g.files.len()).sum::<usize>() - delete_n;
 
         // 890 级别宽度下，槽位 + 5 个按钮 + 4 个统计块放不下：先牺牲改判痕迹槽位。
-        let l = Layout::with_nav(self.frame.0, self.frame.1, self.nav_w());
-        let avail = l.content_w;
-        let slot_w = l.slot_w;
         h_flex()
             // 执行条在导航右侧的页面列里，所以宽度要减掉导航，否则最右按钮被切掉。
-            .w(px(avail))
+            .w_full()
             .h(px(BAR_H))
             .min_h_0()
             .flex_shrink_0()
@@ -483,8 +477,8 @@ impl AppState {
             // 改判槽位：定宽，最近一次改判的痕迹落在这里，不挤动任何一行。
             .child(
                 h_flex()
-                    .w(px(slot_w))
-                    .flex_shrink_0()
+                    .flex_1()
+                    .min_w_0()
                     .h_full()
                     .items_center()
                     .child(

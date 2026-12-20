@@ -5,7 +5,6 @@ use super::*;
 impl AppState {
     pub(crate) fn render_setup(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let t = tokens(cx);
-        let l = Layout::with_nav(self.frame.0, self.frame.1, self.nav_w());
         let chip = if self.roots.is_empty() {
             Some("还没有结果：选定位置与确认级别后开扫".to_string())
         } else {
@@ -244,7 +243,8 @@ impl AppState {
                     .pb_6()
                     .child(
                         v_flex()
-                            .w(px(l.main_w))
+                            .flex_1()
+            .min_w_0()
                             .flex_shrink_0()
                             .gap_4()
                             .child(roots_card)
@@ -253,7 +253,7 @@ impl AppState {
                     )
                     .child(
                         v_flex()
-                            .w(px(l.side_w))
+                            .w(px(340.))
                             .flex_shrink_0()
                             .gap_4()
                             .child(right)

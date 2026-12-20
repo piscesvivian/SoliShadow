@@ -81,8 +81,6 @@ impl AppState {
                     .label(tr("清空缩略图"))
                     .on_click(cx.listener(|this, _, _, cx| this.clear_thumbs(cx))),
             );
-
-        let l = Layout::with_nav(self.frame.0, self.frame.1, self.nav_w());
         v_flex()
             .size_full()
             .min_h_0()
@@ -98,11 +96,13 @@ impl AppState {
                     .pb_6()
                     .child(
                         div()
-                            .w(px(l.main_w))
+                            .flex_1()
+            .min_w_0()
                             .flex_shrink_0()
                             .child(left),
                     )
-                    .child(div().w(px(l.side_w)).flex_shrink_0().child(right)),
+                    .child(div().w(px(340.))
+            .flex_shrink_0().child(right)),
             )
             .into_any_element()
 }}

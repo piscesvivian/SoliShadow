@@ -49,7 +49,6 @@ impl AppState {
         // 宽度还得跟屏幕走：这台机是 1920×1080 @200%，逻辑只有 960×540，
         // 三栏按 308/372 硬排必然溢出，所以按阈值收窄。
         // 几何只问 Layout 要，页里不再做加减法。
-        let l = Layout::with_nav(self.frame.0, self.frame.1, self.nav_w());
 
         // 三栏用组件库的 ResizablePanelGroup：分隔线、光标、拖拽、最小/最大宽度都是它的职责。
         // 组件默认每个面板 `flex_grow_1`，中列内容（长路径）又会把 basis 撑成 min-content，
@@ -57,15 +56,14 @@ impl AppState {
         let mut cols = h_resizable("results-cols")
             .child(
                 resizable_panel()
-                    .size(px(l.list_w))
-                    .size_range(px(220.)..px(560.))
+                    .size(px(300.))
+                    .size_range(px(240.)..px(560.))
                     .fixed()
                     .child(div().size_full().min_h_0().min_w_0().child(list)),
             )
             .child(
                 resizable_panel()
-                    .size(px(l.detail_w))
-                    .size_range(px(260.)..px(1600.))
+                    .size_range(px(320.)..px(1600.))
                     .fixed()
                     .child(
                         div()
@@ -75,11 +73,12 @@ impl AppState {
                             .child(self.render_group_detail(cx)),
                     ),
             );
-        if l.preview_w > 0. {
+        {
             cols = cols.child(
                 resizable_panel()
-                    .size(px(l.preview_w))
+                    .size(px(340.))
                     .size_range(px(280.)..px(560.))
+                    .visible(self.frame.0 >= 1180.)
                     .fixed()
                     .child(
                         div()
@@ -91,8 +90,8 @@ impl AppState {
             );
         }
         let body = div()
-            .h(px(l.results_h))
-            .flex_shrink_0()
+            .flex_1()
+            .min_h_0()
             .min_h_0()
             .w_full()
             .min_w_0()
