@@ -5,6 +5,7 @@
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::checkbox::Checkbox;
+use gpui_kit::component::group_box::GroupBox;
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::resizable::{h_resizable, resizable_panel};
 use gpui_kit::component::sidebar::{Sidebar, SidebarMenu, SidebarMenuItem};
@@ -323,17 +324,11 @@ impl AppState {
             .into_any_element()
     }
 
-    fn card(&self, cx: &mut Context<Self>, title: &'static str) -> gpui::Div {
-        let t = tokens(cx);
-        v_flex()
-            .min_w_0()
-            .gap_3()
-            .p_4()
-            .rounded(px(10.))
-            .bg(t.surface)
-            .border_1()
-            .border_color(t.border)
-            .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(tr(title)))
+    /// 页面卡片 = 组件库的 `GroupBox`（标题栏、边框、圆角、内边距都由组件给）。
+    /// 内容仍然由调用点 `.child(...)` 追加：`GroupBox` 实现 `ParentElement`，
+    /// 所以签名从 `Div` 换成 `GroupBox` 不改变任何调用点。
+    fn card(&self, _cx: &mut Context<Self>, title: &'static str) -> GroupBox {
+        GroupBox::new().id(tr(title)).title(tr(title))
     }
 
     // ── 扫描设置 ───────────────────────────────────────────────────────
