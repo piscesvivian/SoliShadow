@@ -183,6 +183,37 @@ impl ProgressSink for ChannelSink {
     }
 }
 
+/// 对比视图的两种看法：拖动分割线，或者左右并排。
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CompareMode {
+    Split,
+    Side,
+}
+
+impl CompareMode {
+    pub const ALL: [CompareMode; 2] = [CompareMode::Split, CompareMode::Side];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            CompareMode::Split => "拖动分割",
+            CompareMode::Side => "并排",
+        }
+    }
+}
+
+/// 当前正在对比的一组里的两张图。
+///
+/// 组内可能有三五张，所以用 a/b 两个下标而不是只认前两张：
+/// 底部的缩略图条负责改写这两个下标。
+#[derive(Clone, Copy)]
+pub struct Compare {
+    pub a: usize,
+    pub b: usize,
+    /// 分割线位置（0..1），只有 Split 模式用
+    pub split: f32,
+    pub mode: CompareMode,
+}
+
 /// 组里最早的那个文件时间；拿不到时间戳的排在最后（`None` 视为最大）。
 fn group_oldest(g: &GroupRow) -> Option<SystemTime> {
     g.files.iter().filter_map(|f| f.mtime).min()
@@ -217,6 +248,8 @@ pub struct AppState {
     pub protected: HashSet<PathBuf>,
 
     pub banner: Option<String>,
+    /// 打开中的对比视图；None 表示在正常的结果页
+    pub compare: Option<Compare>,
     /// 最近一次改判的提示，固定在底部执行条的槽位里显示（不挂规则栏、不挤列表）。
     pub last_action: Option<String>,
     pub executed: Option<String>,
@@ -249,6 +282,7 @@ impl AppState {
             history: Vec::new(),
             protected: HashSet::new(),
             banner: None,
+            compare: None,
             last_action: None,
             executed: None,
             rx: None,
@@ -503,6 +537,56 @@ impl AppState {
             self.history.remove(0);
         }
         self.history.push(diff);
+    }
+
+    /// 打开对比视图。组内不足两张就什么都不做。
+    pub fn open_compare(&mut self, cx: &mut Context<Self>) {
+        let ok = self
+            .selected_group()
+            .map(|g| g.files.len() >= 2)
+            .unwrap_or(false);
+        if !ok {
+            return;
+        }
+        self.compare = Some(Compare {
+            a: 0,
+            b: 1,
+            split: 0.5,
+            mode: CompareMode::Split,
+        });
+        cx.notify();
+    }
+
+    pub fn close_compare(&mut self, cx: &mut Context<Self>) {
+        self.compare = None;
+        cx.notify();
+    }
+
+    pub fn set_compare_mode(&mut self, mode: CompareMode, cx: &mut Context<Self>) {
+        if let Some(c) = self.compare.as_mut() {
+            c.mode = mode;
+            cx.notify();
+        }
+    }
+
+    /// 拖动分割线。夹到 2%–98%，免得拖到边上把某一侧完全吃掉、找不回来。
+    pub fn set_compare_split(&mut self, f: f32, cx: &mut Context<Self>) {
+        if let Some(c) = self.compare.as_mut() {
+            c.split = f.clamp(0.02, 0.98);
+            cx.notify();
+        }
+    }
+
+    /// 底部缩略图条里点某张：`as_a` 决定改写 A 还是 B。
+    pub fn set_compare_side(&mut self, as_a: bool, ix: usize, cx: &mut Context<Self>) {
+        if let Some(c) = self.compare.as_mut() {
+            if as_a {
+                c.a = ix;
+            } else {
+                c.b = ix;
+            }
+            cx.notify();
+        }
     }
 
     /// 切换排序口径。排序不碰判定，只改顺序，所以不需要写历史栈。
