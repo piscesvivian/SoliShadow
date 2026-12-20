@@ -7,6 +7,7 @@ use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::resizable::{h_resizable, resizable_panel};
+use gpui_kit::component::sidebar::{Sidebar, SidebarMenu, SidebarMenuItem};
 use gpui_kit::component::tab::{Tab, TabBar};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
@@ -25,8 +26,7 @@ mod setup;
 pub(crate) use layout::Layout;
 
 const PAGE_HEAD: f32 = 104.;
-const NAV_W: f32 = 56.;
-const NAV_W_WIDE: f32 = 186.;
+const NAV_W: f32 = 255.;
 const LIST_W: f32 = 308.;
 const PREVIEW_W: f32 = 372.;
 const BAR_H: f32 = 56.;
@@ -206,90 +206,42 @@ impl AppState {
         }
     }
 
-    /// 导航当前占用宽度（折叠 56 / 展开 186）。
+    /// 导航占用宽度：与 Sidebar 组件的默认宽度一致，页面可用宽度由它推出，
+    /// 不另设一套数字。
     pub(crate) fn nav_w(&self) -> f32 {
-        if self.rail_wide { NAV_W_WIDE } else { NAV_W }
+        NAV_W
     }
 
-    /// 左侧导航（原型里的 WinUI NavigationView）：顶部品牌、中间条目、底部说明。
-    /// 折叠 56 / 展开 186，与 `design/prototype.html` 的 `.rail` 一致；
-    /// 条目用组件库的 `Button` 承担 hover / 按下的状态，只由外层提供选中底色。
+    /// 全局导航：组件库的 `Sidebar`（WinUI 式导航面板），折叠/展开、条目 hover
+    /// 与选中态、图标槽位都由组件负责，这里只给品牌、条目与底部说明。
     fn render_nav(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let t = tokens(cx);
-        let wide = self.rail_wide;
-        let w = if wide { NAV_W_WIDE } else { NAV_W };
+        let this = cx.entity();
 
-        let mut items = v_flex().w_full().gap_0p5().mt_3();
+        let mut menu = SidebarMenu::new();
         for (ix, page) in Page::ALL.into_iter().enumerate() {
-            let active = self.page == page;
-            items = items.child(
-                div()
-                    .w_full()
-                    .h(px(34.))
-                    .rounded(px(6.))
-                    .px_2()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .overflow_hidden()
-                    .when(active, |el| el.bg(t.muted))
-                    .hover(|s| s.bg(t.muted))
-                    .child(
-                        div()
-                            .w(px(20.))
-                            .flex_shrink_0()
-                            .text_xs()
-                            .text_color(if active { t.primary } else { t.muted_foreground })
-                            .child(div().child(Self::nav_icon(page))),
-                    )
-                    .when(wide, |el| {
-                        el.child(
-                            div()
-                                .text_sm()
-                                .text_color(if active { t.foreground } else { t.muted_foreground })
-                                .truncate()
-                                .child(tr(page.title())),
-                        )
-                    })
-                    // 整行都可点：Button 只负责键盘/按下反馈，点击交给这一层，
-                    // 免得折叠态下按钮宽度受限点不中。
+            let entity = this.clone();
+            menu = menu.child(
+                SidebarMenuItem::new(tr(page.title()))
                     .id(("nav", ix))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.page = page;
-                        cx.notify();
-                    })),
+                    .active(self.page == page)
+                    .on_click(move |_, _, app| {
+                        let _ = entity.update(app, |state, cx| {
+                            state.page = page;
+                            cx.notify();
+                        });
+                    }),
             );
         }
 
-        v_flex()
-            .w(px(w))
-            .flex_shrink_0()
-            .h_full()
-            .min_h_0()
-            .px_2()
-            .py_2()
-            .gap_1()
-            .bg(t.surface)
-            .border_r_1()
-            .border_color(t.border)
-            .child(
+        Sidebar::new("rail")
+            .header(
                 h_flex()
-                    .id("rail-toggle")
-                    .h(px(32.))
-                    .flex_shrink_0()
-                    .items_center()
                     .gap_2()
-                    .px_1()
-                    .rounded(px(6.))
-                    .hover(|s| s.bg(t.muted))
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.rail_wide = !this.rail_wide;
-                        cx.notify();
-                    }))
+                    .items_center()
                     .child(
                         div()
-                            .w(px(24.))
-                            .h(px(24.))
+                            .size(px(24.))
                             .rounded(px(6.))
                             .flex()
                             .items_center()
@@ -299,29 +251,18 @@ impl AppState {
                             .text_xs()
                             .child("重"),
                     )
-                    .when(wide, |el| {
-                        el.child(
-                            div()
-                                .text_sm()
-                                .child(tr("重影")),
-                        )
-                    }),
+                    .child(div().text_sm().child(tr("重影"))),
             )
-            .child(items)
-            .child(div().flex_1())
-            .when(wide, |el| {
-                el.child(
-                    div()
-                        .px_2()
-                        .pb_1()
-                        .text_xs()
-                        .text_color(t.muted_foreground)
-                        .child(tr("结果来自本地索引，不上传。删除只进回收站。")),
-                )
-            })
+            .footer(
+                div()
+                    .px_2()
+                    .text_xs()
+                    .text_color(t.muted_foreground)
+                    .child(tr("结果来自本地索引，不上传。删除只进回收站。")),
+            )
+            .child(menu)
             .into_any_element()
     }
-
     fn render_page(&mut self, cx: &mut Context<Self>) -> AnyElement {
         if matches!(self.page, Page::Results) && self.compare.is_some() {
             return self.render_compare(cx);
