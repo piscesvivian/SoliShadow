@@ -22,9 +22,14 @@ const RULE_BAR_H: f32 = 43.;
 impl Render for AppState {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = tokens(cx);
+        // `Window::bounds()` 给的是**物理像素**，而 `px()` 是逻辑单位（DIP）。
+        // 本机 200% 缩放，不除 scale 会把 1780 当成 1780 DIP，三栏直接排出窗口。
+        let scale = window.scale_factor();
         let size = window.bounds().size;
-        // 只在尺寸真的变了才写，避免每帧改状态。
-        let f = (f32::from(size.width), f32::from(size.height));
+        let f = (
+            f32::from(size.width) / scale,
+            f32::from(size.height) / scale,
+        );
         if (self.frame.0 - f.0).abs() > 0.5 || (self.frame.1 - f.1).abs() > 0.5 {
             self.frame = f;
         }
@@ -783,7 +788,9 @@ impl AppState {
                             .child(div().text_sm().child(file.name.clone()))
                             .child(
                                 div()
+                                    .min_w_0()
                                     .text_xs()
+                                    .truncate()
                                     .text_color(t.muted_foreground)
                                     .child(dir_label),
                             )
@@ -881,19 +888,24 @@ impl AppState {
         let keep_n: usize = self.groups.iter().map(|g| g.files.len()).sum::<usize>() - delete_n;
 
         h_flex()
+            // 执行条在导航右侧的页面列里，所以宽度要减掉导航，否则最右按钮被切掉。
+            .w(px(self.frame.0 - NAV_W))
             .h(px(BAR_H))
             .flex_shrink_0()
+            .overflow_hidden()
             .px_4()
             .gap_3()
             .items_center()
             .border_t_1()
             .border_color(t.border)
             .bg(t.surface)
-            // 统计块：定宽，避免数字变化时按钮左右横跳（原型同样定宽 336）。
+            // 统计块：占据中间弹性空间。窗口窄时优先压缩它，
+            // 右侧按钮用 flex_shrink_0 锚住，绝不会被挤出窗口。
             .child(
                 h_flex()
-                    .w(px(336.))
-                    .flex_shrink_0()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
                     .gap_4()
                     .child(stat(cx, "组", groups.to_string()))
                     .child(stat(cx, "待删", delete_n.to_string()))
@@ -918,7 +930,7 @@ impl AppState {
                             }),
                     ),
             )
-            .child(div().flex_1())
+            .child(div().w(px(8.)).flex_shrink_0())
             .child(
                 Button::new("undo")
                     .label("撤销")
