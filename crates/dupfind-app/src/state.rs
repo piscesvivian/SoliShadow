@@ -266,7 +266,11 @@ pub struct AppState {
     pub frame: (f32, f32),
     pub roots: Vec<PathBuf>,
     pub min_size: u64,
+    /// 主题与语言偏好（落盘保存，见 prefs.rs）
+    pub prefs: crate::prefs::Prefs,
     pub confirm: Confirm,
+    /// 是否显示执行前的 dry-run 确认层（纯 UI 状态，不影响判定结果）
+    pub confirm_execute: bool,
 
     pub scanning: bool,
     pub stopping: bool,
@@ -284,6 +288,7 @@ pub struct AppState {
     pub keep: HashSet<PathBuf>,
     pub history: Vec<Vec<(PathBuf, bool)>>,
     pub redo: Vec<Vec<(PathBuf, bool)>>,
+    pub debug_once: bool,
     /// 撤销过的步骤，按「重做」原样再来一遍
     pub protected: HashSet<PathBuf>,
 
@@ -298,6 +303,10 @@ pub struct AppState {
     pub index_stat: IndexStat,
     /// 缩略图：原图路径 → 已生成的缩略图路径。
     pub thumbs: HashMap<PathBuf, PathBuf>,
+    /// 组列表（虚拟列表）的尺寸表：行高固定，按组数缓存，不每帧重建。
+    pub rows_size: std::rc::Rc<Vec<gpui::Size<gpui::Pixels>>>,
+    /// 左侧导航是否展开（原型里 56 / 186 两种宽度）。
+    pub rail_wide: bool,
     /// 正在后台生成的，防止同一张图排好几次任务。
     pub thumbs_pending: crate::thumbs::Pending,
     pub(crate) rx: Option<Receiver<Msg>>,
@@ -313,7 +322,9 @@ impl AppState {
             frame: (1440., 900.),
             roots: Vec::new(),
             min_size: 64 * 1024,
+            prefs: crate::prefs::Prefs::boot(),
             confirm: Confirm::Full,
+            confirm_execute: false,
             scanning: false,
             stopping: false,
             stage: None,
@@ -327,6 +338,7 @@ impl AppState {
             keep: HashSet::new(),
             history: Vec::new(),
             redo: Vec::new(),
+            debug_once: false,
             protected: HashSet::new(),
             banner: None,
             compare: None,
@@ -335,6 +347,8 @@ impl AppState {
                 ..Default::default()
             },
             thumbs: HashMap::new(),
+            rows_size: std::rc::Rc::new(Vec::new()),
+            rail_wide: false,
             thumbs_pending: Default::default(),
             last_action: None,
             executed: None,
@@ -343,14 +357,8 @@ impl AppState {
             _poll: None,
         };
         me.start_polling(cx);
-
-        // 自检用：设了 DUPDEMO 就直接对着这个目录开扫，方便截图与回归。
-        if let Ok(dir) = std::env::var("DUPDEMO") {
-            if !dir.is_empty() {
-                me.roots.push(PathBuf::from(dir));
-                me.start_scan(cx);
-            }
-        }
+        // 注意：DUPDEMO 只在 `Shell::new` 里处理一次。两处都处理会连着开两次扫描，
+        // 第二次把第一次的进度和结果清空，于是出现"进度停在 0/4、结果列表是空的"。
         me
     }
 
@@ -433,8 +441,16 @@ impl AppState {
         }
     }
 
-    fn push_feed(&mut self, row: FileRow) {
-        if self.feed.len() >= 200 {
+    /// 组列表的虚拟列表尺寸表：行高固定 60，按组数缓存一次。
+    pub(crate) fn ensure_row_sizes(&mut self) {
+        if self.rows_size.len() == self.groups.len() {
+            return;
+        }
+        let row = gpui::size(gpui::px(0.), gpui::px(60.));
+        self.rows_size = std::rc::Rc::new(vec![row; self.groups.len()]);
+    }
+
+    fn push_feed(&mut self, row: FileRow) {        if self.feed.len() >= 200 {
             self.feed.pop_front();
         }
         self.feed.push_back(row);
@@ -930,3 +946,25 @@ pub fn human(n: u64) -> String {
 }
 
 
+
+impl AppState {
+    /// 切主题：先落盘 + 写全局，再同步组件库主题（按钮/复选框等组件的配色跟它走）。
+    pub(crate) fn set_dark(&mut self, dark: bool, cx: &mut Context<Self>) {
+        self.prefs.dark = dark;
+        self.prefs.apply();
+        gpui_kit::component::Theme::update(cx, |theme| {
+            theme.mode = if dark {
+                gpui_kit::component::ThemeMode::Dark
+            } else {
+                gpui_kit::component::ThemeMode::Light
+            };
+        });
+        cx.notify();
+    }
+
+    pub(crate) fn set_en(&mut self, en: bool, cx: &mut Context<Self>) {
+        self.prefs.en = en;
+        self.prefs.apply();
+        cx.notify();
+    }
+}
