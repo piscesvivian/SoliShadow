@@ -9,7 +9,7 @@ use gpui_kit::component::{ActiveTheme, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use crate::state::{human, AppState, GroupRow, Page};
+use crate::state::{human, AppState, GroupRow, Page, SortKey};
 use dupfind_core::{Confirm, Stage};
 
 const PAGE_HEAD: f32 = 104.;
@@ -265,6 +265,49 @@ impl AppState {
                 ),
         );
 
+        // 保护区：独立入口 + 列表。规则③「保护区不删」认的就是这里。
+        let mut prot = self.card(cx, "保护区（永不删除）").child(
+            Button::new("add-protect")
+                .label("＋ 添加保护文件夹")
+                .on_click(cx.listener(|this, _, _, cx| this.pick_protect_dir(cx))),
+        );
+        if self.protected.is_empty() {
+            prot = prot.child(
+                div()
+                    .text_xs()
+                    .text_color(t.muted_foreground)
+                    .child("比如放证件、原片、归档的目录；组内命中保护区的文件不会被勾成待删"),
+            );
+        }
+        let mut dirs: Vec<_> = self.protected.iter().cloned().collect();
+        dirs.sort();
+        for (ix, dir) in dirs.into_iter().enumerate() {
+            let label = dir.to_string_lossy().to_string();
+            let d = dir.clone();
+            prot = prot.child(
+                h_flex()
+                    .gap_2()
+                    .p_2()
+                    .rounded(px(8.))
+                    .bg(t.muted)
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_xs()
+                            .child(label),
+                    )
+                    .child(
+                        Button::new(("rm-protect", ix))
+                            .label("×")
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.protect_dir(d.clone(), cx);
+                            })),
+                    ),
+            );
+        }
+
         let mut right = self.card(cx, "预计开销");
         right = right
             .child(kv(cx, "位置数", self.roots.len().to_string()))
@@ -294,8 +337,15 @@ impl AppState {
                     .gap_4()
                     .px_6()
                     .pb_6()
-                    .child(v_flex().flex_1().min_w_0().gap_4().child(roots_card).child(opts))
-                    .child(div().w(px(320.)).child(right)),
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .gap_4()
+                            .child(roots_card)
+                            .child(opts)
+                            .child(prot),
+                    )                    .child(div().w(px(320.)).child(right)),
             )
             .into_any_element()
     }
@@ -865,19 +915,25 @@ impl AppState {
             );
         }
 
-        bar.child(div().flex_1())
+        bar = bar.child(div().flex_1())
             .child(
                 div()
                     .text_xs()
                     .text_color(t.muted_foreground)
-                    .child("勾选即改判；规则只决定未改判组的默认选择"),
-            )
-            .child(
-                Button::new("restore-rules-bar")
-                    .label("全部按规则重判")
-                    .on_click(cx.listener(|this, _, _, cx| this.restore_rules(cx))),
-            )
-            .into_any_element()
+                    .child("排序"),
+            );
+
+        for key in SortKey::ALL {
+            let active = self.sort == key;
+            bar = bar.child(
+                Button::new(("sort", key as usize))
+                    .label(key.label())
+                    .when(active, |b| b.primary())
+                    .on_click(cx.listener(move |this, _, _, cx| this.set_sort(key, cx))),
+            );
+        }
+
+        bar.into_any_element()
     }
 
     fn render_action_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -931,6 +987,11 @@ impl AppState {
                     ),
             )
             .child(div().w(px(8.)).flex_shrink_0())
+            .child(
+                Button::new("restore-rules")
+                    .label("按规则重判")
+                    .on_click(cx.listener(|this, _, _, cx| this.restore_rules(cx))),
+            )
             .child(
                 Button::new("undo")
                     .label("撤销")

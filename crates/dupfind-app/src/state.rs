@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
+use std::time::SystemTime;
 
 use dupfind_core::{
     Confirm, DupGroup, FileEntry, FileKind, ProgressSink, ScanConfig, ScanReport, ScanStats, Stage,
@@ -20,6 +21,29 @@ pub enum Page {
     Progress,
     Results,
     Cache,
+}
+
+/// 结果页的排序口径。原型只有这三个：省空间最多、副本最多、时间最早。
+///
+/// 排序只改**显示顺序**，不动判定结果；切换后 selected 回到 0，
+/// 免得选中态停在一个已经换了位置的组上。
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SortKey {
+    Wasted,
+    Copies,
+    Created,
+}
+
+impl SortKey {
+    pub const ALL: [SortKey; 3] = [SortKey::Wasted, SortKey::Copies, SortKey::Created];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            SortKey::Wasted => "释放空间",
+            SortKey::Copies => "副本数",
+            SortKey::Created => "创建时间",
+        }
+    }
 }
 
 impl Page {
@@ -50,11 +74,15 @@ pub struct FileRow {
     pub name: String,
     pub dir: String,
     pub size: u64,
+    /// 修改时间（拿不到就是 None）。用于「创建时间」排序，也是回收站还原时的线索。
+    pub mtime: Option<SystemTime>,
 }
 
 impl FileRow {
     fn new(f: &FileEntry) -> Self {
-        Self::from_path(f.path.clone(), f.size)
+        let mut row = Self::from_path(f.path.clone(), f.size);
+        row.mtime = f.mtime;
+        row
     }
 
     fn from_path(path: PathBuf, size: u64) -> Self {
@@ -71,6 +99,7 @@ impl FileRow {
             name,
             dir,
             size,
+            mtime: None,
         }
     }
 
@@ -154,8 +183,15 @@ impl ProgressSink for ChannelSink {
     }
 }
 
+/// 组里最早的那个文件时间；拿不到时间戳的排在最后（`None` 视为最大）。
+fn group_oldest(g: &GroupRow) -> Option<SystemTime> {
+    g.files.iter().filter_map(|f| f.mtime).min()
+}
+
 pub struct AppState {
     pub page: Page,
+    /// 结果页排序口径
+    pub sort: SortKey,
     /// 上一次 render 拿到的窗口尺寸（逻辑像素）。三栏宽度用显式像素算，
     /// 不靠 flex 分配——GPUI 里 flex 子的 min-content 会把预览列挤出窗口。
     pub frame: (f32, f32),
@@ -194,6 +230,7 @@ impl AppState {
     pub fn new(cx: &mut Context<Self>) -> Self {
         let mut me = Self {
             page: Page::Setup,
+            sort: SortKey::Wasted,
             frame: (1440., 900.),
             roots: Vec::new(),
             min_size: 64 * 1024,
@@ -317,6 +354,7 @@ impl AppState {
     fn finish(&mut self, report: ScanReport, stopped: bool, cx: &mut Context<Self>) {
         self.stats = report.stats;
         self.groups = report.groups.iter().map(GroupRow::from_core).collect();
+        self.resort();
         self.selected = 0;
         self.focus_file = 0;
         self.scanning = false;
@@ -373,6 +411,20 @@ impl AppState {
         let picked = rfd::FileDialog::new().pick_folder();
         if let Some(path) = picked {
             self.add_root(path, cx);
+        }
+    }
+
+    /// 从设置页专门挑一个「保护区」目录。
+    ///
+    /// 之前保护区只能在预览里按当前文件所在目录加，误删后就找不回来了；
+    /// 这里给一个独立入口，等于把"配置回来"的路径补上。
+    pub fn pick_protect_dir(&mut self, cx: &mut Context<Self>) {
+        let picked = rfd::FileDialog::new().pick_folder();
+        if let Some(path) = picked {
+            if self.protected.insert(path) {
+                self.last_action = Some("已加入保护区".to_string());
+            }
+            cx.notify();
         }
     }
 
@@ -453,8 +505,40 @@ impl AppState {
         self.history.push(diff);
     }
 
-    pub fn toggle_keep(&mut self, path: PathBuf, cx: &mut Context<Self>) {
-        let was = self.is_kept(&path);
+    /// 切换排序口径。排序不碰判定，只改顺序，所以不需要写历史栈。
+    pub fn set_sort(&mut self, key: SortKey, cx: &mut Context<Self>) {
+        if self.sort == key {
+            return;
+        }
+        self.sort = key;
+        self.resort();
+        self.selected = 0;
+        self.focus_file = 0;
+        cx.notify();
+    }
+
+    pub fn resort(&mut self) {
+        match self.sort {
+            SortKey::Wasted => self.groups.sort_by(|a, b| b.wasted().cmp(&a.wasted())),
+            SortKey::Copies => self.groups.sort_by(|a, b| {
+                b.files
+                    .len()
+                    .cmp(&a.files.len())
+                    .then_with(|| b.wasted().cmp(&a.wasted()))
+            }),
+            SortKey::Created => {
+                self.groups.sort_by(|a, b| {
+                    let (ka, kb) = (group_oldest(a), group_oldest(b));
+                    // 没有时间戳的组统一沉底，不参与"最早"的比较。
+                    ka.is_none()
+                        .cmp(&kb.is_none())
+                        .then_with(|| ka.cmp(&kb))
+                });
+            }
+        }
+    }
+
+    pub fn toggle_keep(&mut self, path: PathBuf, cx: &mut Context<Self>) {        let was = self.is_kept(&path);
         if was {
             self.keep.remove(&path);
         } else {
