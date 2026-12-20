@@ -1,6 +1,7 @@
 //! dupfind 桌面端入口。界面与状态在 [`ui`] / [`state`]。
 
 mod state;
+mod thumbs;
 mod ui;
 
 use gpui_kit::component::ActiveTheme;

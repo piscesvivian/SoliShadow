@@ -5,11 +5,13 @@
 
 pub mod enumerate;
 pub mod hash;
+pub mod index;
 pub mod ladder;
 pub mod model;
 pub mod naming;
 
 pub use hash::{PREFIX_LEN, files_equal, full_hash, prefix_hash};
+pub use index::{Index, SharedIndex};
 pub use ladder::scan;
 pub use model::{
     Confirm, DupGroup, FileEntry, FileKind, ProgressSink, ScanConfig, ScanReport, ScanStats,

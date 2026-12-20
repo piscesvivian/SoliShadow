@@ -31,6 +31,7 @@ fn usage() {
     eprintln!("  --follow               跟随符号链接");
     eprintln!("  --csv <文件>           导出逐文件结果");
     eprintln!("  --top <N>              终端只列前 N 组（默认 20，0 = 全部）");
+    eprintln!("  --index <文件>         启用哈希索引缓存（默认关闭）");
     eprintln!("  --verbose              打印文件流水");
 }
 
@@ -70,6 +71,10 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
                     .ok_or("--top 缺少值")?
                     .parse()
                     .map_err(|_| "--top 需要数字")?
+            }
+            "--index" => {
+                let v = it.next().ok_or("--index 缺少值")?;
+                cfg.cache = Some(dupfind_core::index::shared(PathBuf::from(v)));
             }
             "--verbose" | "-v" => verbose = true,
             other if other.starts_with('-') => return Err(format!("未知选项 {other}")),
@@ -111,6 +116,20 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
         human(st.full_bytes),
         human(st.prefix_bytes + st.full_bytes)
     );
+    if st.cache_hits > 0 {
+        println!("  索引命中        {} 个文件（全量阶段未读盘）", st.cache_hits);
+    }
+    if let Some(cache) = cfg.cache.clone() {
+        if let Ok(mut g) = cache.lock() {
+            match g.save() {
+                Ok(bytes) if bytes > 0 => {
+                    println!("  索引            已写入 {}（{} 条）", human(bytes), g.len())
+                }
+                Ok(_) => println!("  索引            无变化（{} 条）", g.len()),
+                Err(e) => eprintln!("  索引写入失败：{e}"),
+            }
+        }
+    }
     println!(
         "  耗时            {:.2}s（{}/s 文件，{}/s 读取）",
         elapsed.as_secs_f64(),

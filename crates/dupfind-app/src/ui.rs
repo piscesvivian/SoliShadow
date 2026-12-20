@@ -786,6 +786,11 @@ impl AppState {
         let focus = self.focus_path();
         let group_ix = self.selected;
         let file_ix = self.focus_file;
+        // 预览要的是"这张图多大、什么时候改的"，用来派生缩略图缓存键。
+        let focus_row = self
+            .selected_group()
+            .and_then(|g| g.files.get(file_ix.min(g.files.len().saturating_sub(1))))
+            .cloned();
 
         let mut pane = v_flex()
             .w(px(w))
@@ -809,8 +814,13 @@ impl AppState {
 
         match focus {
             Some(f) if f.is_image => {
+                // 走缩略图：320 px 就够铺满这块面板，省掉一次几千万像素的解码。
+                if let Some(row) = focus_row.as_ref() {
+                    self.ensure_thumb(&row.path, row.size, row.mtime, cx);
+                }
+                let src = self.image_for(&f.path);
                 body = body.child(
-                    img(f.path.clone())
+                    img(src)
                         .w_full()
                         .h_full()
                         .object_fit(ObjectFit::Contain),
@@ -1049,6 +1059,10 @@ impl AppState {
 
         let fa = files[ia].clone();
         let fb = files[ib].clone();
+        self.ensure_thumb(&fa.path, fa.size, fa.mtime, cx);
+        self.ensure_thumb(&fb.path, fb.size, fb.mtime, cx);
+        let img_a = self.image_for(&fa.path);
+        let img_b = self.image_for(&fb.path);
 
         // 头：文件名 + 模式 + 关闭
         let mut head = h_flex()
@@ -1103,7 +1117,7 @@ impl AppState {
                 .h_full()
                 .overflow_hidden()
                 .child(
-                    img(fa.path.clone())
+                    img(img_a.clone())
                         .w(px(area_w))
                         .h_full()
                         .object_fit(ObjectFit::Contain),
@@ -1116,7 +1130,7 @@ impl AppState {
                 .h_full()
                 .overflow_hidden()
                 .child(
-                    img(fb.path.clone())
+                    img(img_b.clone())
                         .w(px(area_w))
                         .h_full()
                         .ml(px(-split_px))
@@ -1164,7 +1178,7 @@ impl AppState {
                         .border_1()
                         .border_color(t.border)
                         .child(
-                            img(fa.path.clone())
+                            img(img_a.clone())
                                 .w_full()
                                 .h_full()
                                 .object_fit(ObjectFit::Contain),
@@ -1180,7 +1194,7 @@ impl AppState {
                         .border_1()
                         .border_color(t.border)
                         .child(
-                            img(fb.path.clone())
+                            img(img_b.clone())
                                 .w_full()
                                 .h_full()
                                 .object_fit(ObjectFit::Contain),
@@ -1206,6 +1220,8 @@ impl AppState {
             } else {
                 t.border
             };
+            self.ensure_thumb(&f.path, f.size, f.mtime, cx);
+            let strip_src = self.image_for(&f.path);
             let badge = if is_a {
                 "A"
             } else if is_b {
@@ -1238,7 +1254,7 @@ impl AppState {
                                 }),
                             )
                             .child(
-                                img(f.path.clone())
+                                img(strip_src)
                                     .w_full()
                                     .h_full()
                                     .object_fit(ObjectFit::Cover),
@@ -1298,19 +1314,71 @@ impl AppState {
                 human(self.stats.prefix_bytes + self.stats.full_bytes),
             ))
             .child(kv(cx, "重复组", self.groups.len().to_string()))
-            .child(kv(cx, "可释放", human(self.stats.wasted_bytes)));
+            .child(kv(cx, "可释放", human(self.stats.wasted_bytes)))
+            .child(kv(cx, "缓存命中", self.stats.cache_hits.to_string()));
 
         let mut right = self.card(cx, "索引缓存");
+        let idx = &self.index_stat;
+        let total_full = self.stats.full_bytes + self.stats.cache_hits;
+        let hit_pct = if total_full > 0 {
+            format!(
+                "{:.0}%（{} / {} 个文件）",
+                self.stats.cache_hits as f64 * 100. / total_full as f64,
+                self.stats.cache_hits,
+                total_full
+            )
+        } else {
+            "—".to_string()
+        };
         right = right
-            .child(kv(cx, "状态", "尚未启用".to_string()))
+            .child(kv(cx, "索引条目", idx.entries.to_string()))
+            .child(kv(cx, "本轮命中", self.stats.cache_hits.to_string()))
+            .child(kv(cx, "命中率", hit_pct))
+            .child(kv(
+                cx,
+                "索引文件",
+                if idx.bytes > 0 {
+                    human(idx.bytes)
+                } else {
+                    "—".to_string()
+                },
+            ))
+            .child(kv(
+                cx,
+                "位置",
+                idx.path.to_string_lossy().to_string(),
+            ))
             .child(
                 div()
                     .text_xs()
                     .text_color(t.muted_foreground)
                     .child(
-                        "索引按 (卷, FileID) 记账，移动/重命名不算失效；\
-                         下一版落盘后，删完再扫只需重算变化的文件。",
+                        "按 (路径, 大小, mtime) 记账：文件没动过就直接复用全量 BLAKE3，\
+                         删完再扫不必重读；改过一个字节就自动重算。",
                     ),
+            )
+            .child(
+                Button::new("clear-index")
+                    .label("清空索引")
+                    .on_click(cx.listener(|this, _, _, cx| this.clear_index(cx))),
+            )
+            .child(div().h(px(1.)).w_full().bg(t.border))
+            .child(kv(cx, "已生成缩略图", self.thumbs.len().to_string()))
+            .child(kv(
+                cx,
+                "缩略图占用",
+                human(crate::thumbs::disk_usage()),
+            ))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(t.muted_foreground)
+                    .child("列表与对比只读 320px 缩略图，原图最多同时驻留一张；缩略图可随时清空重建。"),
+            )
+            .child(
+                Button::new("clear-thumbs")
+                    .label("清空缩略图")
+                    .on_click(cx.listener(|this, _, _, cx| this.clear_thumbs(cx))),
             );
 
         v_flex()

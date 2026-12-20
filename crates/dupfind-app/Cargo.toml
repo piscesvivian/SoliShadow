@@ -14,7 +14,9 @@ path = "src/main.rs"
 driver = ["gpui-kit/driver"]
 
 [dependencies]
+blake3.workspace = true
 dupfind-core.workspace = true
 gpui-kit.workspace = true
+image = { version = "0.25.9", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "tiff"] }
 rfd = "0.17.2"
 trash = "5.2.9"

@@ -3,7 +3,7 @@
 //! 判定层按设计文档 §5.2 必须可回退：所有改动都以 diff 形式进历史栈，
 //! `Ctrl+Z` 逐条回退；执行之后历史栈冻结。
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -144,8 +144,17 @@ pub enum Msg {
     Candidate(FileRow),
     Error(FileRow),
     Provisional(u64, Vec<FileRow>),
-    Done(ScanReport),
-    Stopped(ScanReport),
+    Done(ScanReport, IndexStat),
+    Stopped(ScanReport, IndexStat),
+}
+
+/// 一轮扫描结束后索引缓存的现状，给「缓存与索引」页展示。
+#[derive(Clone, Debug, Default)]
+pub struct IndexStat {
+    pub path: PathBuf,
+    pub entries: u64,
+    pub hits: u64,
+    pub bytes: u64,
 }
 
 /// 把内核的进度回调接到 channel 上。前缀/全量在 rayon 线程里跑，所以只发、不改状态。
@@ -219,6 +228,33 @@ fn group_oldest(g: &GroupRow) -> Option<SystemTime> {
     g.files.iter().filter_map(|f| f.mtime).min()
 }
 
+/// 扫描线程收尾时把索引落盘，并把现状带回 UI 线程。
+///
+/// 放在扫描线程里做，是因为保存要写几十 MB，放 UI 线程会卡住一帧。
+fn save_index(cache: Option<dupfind_core::SharedIndex>) -> IndexStat {
+    let Some(cache) = cache else {
+        return IndexStat::default();
+    };
+    let Ok(mut g) = cache.lock() else {
+        return IndexStat::default();
+    };
+    let bytes = g.save().unwrap_or(0);
+    IndexStat {
+        path: g.path().to_path_buf(),
+        entries: g.len() as u64,
+        hits: g.hits(),
+        bytes,
+    }
+}
+
+/// 索引文件的默认落点：`%LOCALAPPDATA%\dupfind\index.bin`。
+pub fn default_index_path() -> PathBuf {
+    let base = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+    base.join("dupfind").join("index.bin")
+}
+
 pub struct AppState {
     pub page: Page,
     /// 结果页排序口径
@@ -254,6 +290,12 @@ pub struct AppState {
     pub last_action: Option<String>,
     pub executed: Option<String>,
 
+    /// 上一轮扫描结束时索引缓存的状态
+    pub index_stat: IndexStat,
+    /// 缩略图：原图路径 → 已生成的缩略图路径。
+    pub thumbs: HashMap<PathBuf, PathBuf>,
+    /// 正在后台生成的，防止同一张图排好几次任务。
+    pub thumbs_pending: crate::thumbs::Pending,
     pub(crate) rx: Option<Receiver<Msg>>,
     pub(crate) stop: Arc<AtomicBool>,
     _poll: Option<Task<()>>,
@@ -283,6 +325,12 @@ impl AppState {
             protected: HashSet::new(),
             banner: None,
             compare: None,
+            index_stat: IndexStat {
+                path: default_index_path(),
+                ..Default::default()
+            },
+            thumbs: HashMap::new(),
+            thumbs_pending: Default::default(),
             last_action: None,
             executed: None,
             rx: None,
@@ -369,10 +417,12 @@ impl AppState {
                     });
                 }
             }
-            Msg::Done(report) => {
+            Msg::Done(report, idx) => {
+                self.index_stat = idx;
                 self.finish(report, false, cx);
             }
-            Msg::Stopped(report) => {
+            Msg::Stopped(report, idx) => {
+                self.index_stat = idx;
                 self.finish(report, true, cx);
             }
         }
@@ -470,6 +520,8 @@ impl AppState {
             min_size: self.min_size,
             confirm: self.confirm,
             follow_links: false,
+            // 索引就挂在固定路径上：删完再扫不必重算没动过的文件。
+            cache: Some(dupfind_core::index::shared(self.index_stat.path.clone())),
         };
         let roots = self.roots.clone();
 
@@ -498,10 +550,11 @@ impl AppState {
                 stop: stop.clone(),
             };
             let report = dupfind_core::scan(&roots, &cfg, &sink);
+            let idx = save_index(cfg.cache.clone());
             let msg = if stop.load(Ordering::Relaxed) {
-                Msg::Stopped(report)
+                Msg::Stopped(report, idx)
             } else {
-                Msg::Done(report)
+                Msg::Done(report, idx)
             };
             let _ = tx.send(msg);
         });
@@ -587,6 +640,73 @@ impl AppState {
             }
             cx.notify();
         }
+    }
+
+    /// 保证这张图有缩略图可用。没有就排一个后台任务，UI 先画占位。
+    ///
+    /// 关键点：`cx.background_executor()` 里只做解码 + 写盘，不碰实体；
+    /// 生成完了再 `update` 回 UI 线程插表并 `notify`。
+    pub fn ensure_thumb(&mut self, path: &Path, size: u64, mtime: Option<SystemTime>, cx: &mut Context<Self>) {
+        if self.thumbs.contains_key(path) {
+            return;
+        }
+        if !self.thumbs_pending.claim(path) {
+            return;
+        }
+        let src = path.to_path_buf();
+        cx.spawn(async move |this, cx| {
+            let p = src.clone();
+            let out = cx
+                .background_executor()
+                .spawn(async move { crate::thumbs::ensure(&p, size, mtime) })
+                .await;
+            let src2 = src.clone();
+            let _ = this.update(cx, |state, cx| {
+                state.thumbs_pending.release(&src2);
+                state.thumbs.insert(src2, out);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// 渲染时取图：有缩略图就用缩略图，没有就先给原图（GPUI 会异步解码），
+    /// 同时把缩略图排进后台队列。
+    pub fn image_for(&self, path: &Path) -> PathBuf {
+        self.thumbs
+            .get(path)
+            .cloned()
+            .unwrap_or_else(|| path.to_path_buf())
+    }
+
+    /// 清空缩略图缓存目录。
+    pub fn clear_thumbs(&mut self, cx: &mut Context<Self>) {
+        match crate::thumbs::clear() {
+            Ok(n) => {
+                self.thumbs.clear();
+                self.thumbs_pending = Default::default();
+                self.last_action = Some(format!("已清 {n} 张缩略图"));
+            }
+            Err(e) => self.banner = Some(format!("清空缩略图失败：{e}")),
+        }
+        cx.notify();
+    }
+
+    /// 清空索引缓存（磁盘上的也删掉）。下次扫描会重新算一遍。
+    pub fn clear_index(&mut self, cx: &mut Context<Self>) {
+        let mut idx = dupfind_core::Index::open(self.index_stat.path.clone());
+        match idx.clear() {
+            Ok(()) => {
+                self.index_stat.entries = 0;
+                self.index_stat.bytes = 0;
+                self.index_stat.hits = 0;
+                self.last_action = Some("索引已清空".to_string());
+            }
+            Err(e) => {
+                self.banner = Some(format!("清空索引失败：{e}"));
+            }
+        }
+        cx.notify();
     }
 
     /// 切换排序口径。排序不碰判定，只改顺序，所以不需要写历史栈。

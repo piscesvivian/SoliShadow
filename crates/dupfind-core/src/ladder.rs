@@ -94,21 +94,41 @@ pub fn scan(roots: &[PathBuf], cfg: &ScanConfig, sink: &dyn ProgressSink) -> Sca
         sink.stage(Stage::Full, &format!("{} 个前缀相同", need_full.len()));
         let full_bytes = AtomicU64::new(0);
         let read_errors = AtomicU64::new(0);
+        let cache_hits = AtomicU64::new(0);
         let hashed: Vec<(u64, [u8; 32], FileEntry)> = need_full
             .par_iter()
-            .filter_map(|f| match full_hash(&f.path) {
-                Ok((h, n)) => {
-                    full_bytes.fetch_add(n, Ordering::Relaxed);
-                    Some((f.size, *h.as_bytes(), f.clone()))
+            .filter_map(|f| {
+                // 先问索引：同一份文件（路径+大小+mtime）算过一次就不再读盘。
+                let cached = cfg.cache.as_ref().and_then(|c| {
+                    c.lock()
+                        .ok()
+                        .and_then(|mut g| g.get(&f.path, f.size, f.mtime))
+                });
+                if let Some(h) = cached {
+                    cache_hits.fetch_add(1, Ordering::Relaxed);
+                    sink.file(FileKind::Candidate, &f.path, f.size);
+                    return Some((f.size, h, f.clone()));
                 }
-                Err(_) => {
-                    read_errors.fetch_add(1, Ordering::Relaxed);
-                    sink.file(FileKind::Error, &f.path, f.size);
-                    None
+                match full_hash(&f.path) {
+                    Ok((h, n)) => {
+                        full_bytes.fetch_add(n, Ordering::Relaxed);
+                        if let Some(c) = cfg.cache.as_ref() {
+                            if let Ok(mut g) = c.lock() {
+                                g.put(&f.path, f.size, f.mtime, *h.as_bytes());
+                            }
+                        }
+                        Some((f.size, *h.as_bytes(), f.clone()))
+                    }
+                    Err(_) => {
+                        read_errors.fetch_add(1, Ordering::Relaxed);
+                        sink.file(FileKind::Error, &f.path, f.size);
+                        None
+                    }
                 }
             })
             .collect();
         stats.full_bytes = full_bytes.load(Ordering::Relaxed);
+        stats.cache_hits = cache_hits.load(Ordering::Relaxed);
         stats.read_errors += read_errors.load(Ordering::Relaxed);
         exact.extend(bucketize(hashed).into_values());
     }

@@ -72,6 +72,8 @@ pub struct ScanConfig {
     pub min_size: u64,
     pub confirm: Confirm,
     pub follow_links: bool,
+    /// 全量哈希缓存。命中就不必再读这个文件。
+    pub cache: Option<crate::index::SharedIndex>,
 }
 
 impl Default for ScanConfig {
@@ -80,6 +82,7 @@ impl Default for ScanConfig {
             min_size: 64 * 1024,
             confirm: Confirm::Full,
             follow_links: false,
+            cache: None,
         }
     }
 }
@@ -103,6 +106,8 @@ pub struct ScanStats {
     /// 全量阶段实际读到的字节
     pub full_bytes: u64,
     pub read_errors: u64,
+    /// 全量阶段命中索引缓存、直接省掉读盘的文件数
+    pub cache_hits: u64,
     pub groups: u64,
     pub wasted_bytes: u64,
 }
