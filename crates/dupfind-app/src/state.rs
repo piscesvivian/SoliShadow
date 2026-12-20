@@ -139,10 +139,12 @@ impl GroupRow {
     }
 }
 
+#[allow(dead_code)] // Provisional 的首字段是分组键，UI 侧只用作提示
 pub enum Msg {
     Stage(Stage, String),
     Candidate(FileRow),
     Error(FileRow),
+    /// (文件大小, 临时重复组)：同前缀的候选先按大小聚起来
     Provisional(u64, Vec<FileRow>),
     Done(ScanReport, IndexStat),
     Stopped(ScanReport, IndexStat),
@@ -281,6 +283,8 @@ pub struct AppState {
     /// 当前判定为"保留"的文件。删除集合 = 结果里其余的文件 − 保护区。
     pub keep: HashSet<PathBuf>,
     pub history: Vec<Vec<(PathBuf, bool)>>,
+    pub redo: Vec<Vec<(PathBuf, bool)>>,
+    /// 撤销过的步骤，按「重做」原样再来一遍
     pub protected: HashSet<PathBuf>,
 
     pub banner: Option<String>,
@@ -322,6 +326,7 @@ impl AppState {
             focus_file: 0,
             keep: HashSet::new(),
             history: Vec::new(),
+            redo: Vec::new(),
             protected: HashSet::new(),
             banner: None,
             compare: None,
@@ -586,6 +591,8 @@ impl AppState {
             return;
         }
         self.last_action = Some(format!("改判 {} 项 · 可撤销", diff.len()));
+        // 新的改判会分叉，旧的重做路径作废。
+        self.redo.clear();
         if self.history.len() >= 40 {
             self.history.remove(0);
         }
@@ -723,7 +730,9 @@ impl AppState {
 
     pub fn resort(&mut self) {
         match self.sort {
-            SortKey::Wasted => self.groups.sort_by(|a, b| b.wasted().cmp(&a.wasted())),
+            SortKey::Wasted => self
+                .groups
+                .sort_by_key(|g| std::cmp::Reverse(g.wasted())),
             SortKey::Copies => self.groups.sort_by(|a, b| {
                 b.files
                     .len()
@@ -819,14 +828,32 @@ impl AppState {
     pub fn undo(&mut self, cx: &mut Context<Self>) {
         if let Some(diff) = self.history.pop() {
             let n = diff.len();
-            for (p, was) in diff.into_iter().rev() {
-                if was {
-                    self.keep.insert(p);
+            for (p, was) in diff.iter().rev() {
+                if *was {
+                    self.keep.insert(p.clone());
                 } else {
-                    self.keep.remove(&p);
+                    self.keep.remove(p);
                 }
             }
+            // 撤下的整步留着，重做时可以原样再压回去。
+            self.redo.push(diff);
             self.last_action = Some(format!("已撤销上一步 · {n} 项"));
+            cx.notify();
+        }
+    }
+
+    pub fn redo(&mut self, cx: &mut Context<Self>) {
+        if let Some(diff) = self.redo.pop() {
+            let n = diff.len();
+            for (p, was) in diff.iter() {
+                if *was {
+                    self.keep.remove(p);
+                } else {
+                    self.keep.insert(p.clone());
+                }
+            }
+            self.history.push(diff);
+            self.last_action = Some(format!("已重做 · {n} 项"));
             cx.notify();
         }
     }
@@ -902,9 +929,4 @@ pub fn human(n: u64) -> String {
     }
 }
 
-pub fn rate(files: u64, secs: f64) -> String {
-    if secs <= 0.0 {
-        return "—".into();
-    }
-    format!("{:.0}/s", files as f64 / secs)
-}
+

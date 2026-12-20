@@ -5,7 +5,7 @@
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::{ActiveTheme, h_flex, v_flex};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -654,7 +654,7 @@ impl AppState {
         let hash = g.hash;
         let files: Vec<_> = g.files.clone();
 
-        let mut header = h_flex()
+        let header = h_flex()
             .gap_3()
             .pb_3()
             .border_b_1()
@@ -989,7 +989,7 @@ impl AppState {
             // 改判槽位：定宽，最近一次改判的痕迹落在这里，不挤动任何一行。
             .child(
                 h_flex()
-                    .w(px(178.))
+                    .w(px(150.))
                     .flex_shrink_0()
                     .h_full()
                     .items_center()
@@ -1007,13 +1007,18 @@ impl AppState {
             .child(div().w(px(8.)).flex_shrink_0())
             .child(
                 Button::new("restore-rules")
-                    .label("按规则重判")
+                    .label("重判")
                     .on_click(cx.listener(|this, _, _, cx| this.restore_rules(cx))),
             )
             .child(
                 Button::new("undo")
                     .label("撤销")
                     .on_click(cx.listener(|this, _, _, cx| this.undo(cx))),
+            )
+            .child(
+                Button::new("redo")
+                    .label("重做")
+                    .on_click(cx.listener(|this, _, _, cx| this.redo(cx))),
             )
             .child(
                 Button::new("keep-all")
@@ -1410,6 +1415,7 @@ struct PathBufLite {
 /// 1. 它借的是 `&mut Context`，留成局部变量后所有 `cx.listener(...)` 都撞借用检查；
 /// 2. 原型已经定稿，颜色是产品决定，不该随组件库默认主题漂移。
 #[derive(Clone, Copy)]
+#[allow(dead_code)] // 调色板按原型整体搬运，个别颜色留给后续区块
 struct Tokens {
     /// --bg 页面底色
     background: Hsla,

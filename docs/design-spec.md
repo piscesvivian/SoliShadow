@@ -642,3 +642,29 @@ prefix_hash(32B, 覆盖字节数) | full_hash(32B, 算法版本) | extent_finger
 2. **相似图**（视觉近似）是否进 v1，还是留到 v1.1？
 
 3. **规则默认值**：现在默认「无副本标记 → 文件名更短 → 保护区」，是否再加 "保留最早创建" 作为默认第 4 条？
+
+***
+
+## 12. 当前实现状态（随代码更新）
+
+原里程碑里 M1–M3 的边界在实现时被拉平了：内核与界面是并行推进的，缩略图管道也没等到 M2 才做，因为它决定了列表能否撑住 1M 级。
+
+| 模块 | 状态 | 落点 | 说明 |
+| --- | --- | --- | --- |
+| 目录枚举 + 大小分桶 + 单例淘汰 | 完成 | `dupfind-core/enumerate.rs` | walkdir，每 512 文件检查一次取消 |
+| T0–T4 阶梯 | 完成 | `dupfind-core/ladder.rs` | 前缀 → 全量 → 逐字节；prefix 覆盖全文件时跳过全量 |
+| BLAKE3 哈希 | 完成 | `dupfind-core/hash.rs` | 64 KiB 前缀，256 KiB 读缓冲 |
+| 建议保留排序 | 完成 | `dupfind-core/naming.rs` | 副本标记 > 名字长度 > 目录深度 > 路径 |
+| 哈希索引缓存 | 完成 | `dupfind-core/index.rs` | `DUPIDX` 二进制，tmp+rename 落盘 |
+| CLI | 完成 | `dupfind-cli` | `scan` / `--min-size` / `--confirm` / `--index` / `--csv` / `--top` / `-v` |
+| 四页界面 + 三栏结果页 | 完成 | `dupfind-app/ui.rs` | 深色对齐原型，栏宽按 DIP 自适应 |
+| 规则芯片栏 + 三种排序 | 完成 | `ui.rs` / `state.rs` | 释放空间 / 副本数 / 创建时间 |
+| 保护区（三入口） | 完成 | `state.rs` | 目录级，进入排序键 |
+| 判定历史栈 + 撤销 / 重做 | 完成 | `state.rs` | `history` / `redo` 双栈，新改判清空重做 |
+| 对比视图 | 完成 | `ui.rs` | 拖动分割 + 并排，缩略图条选 A/B |
+| 缩略图管道 | 完成 | `thumbs.rs` | 320 px JPEG，blake3 键，按需生成 |
+| 回收站删除 | 完成 | `state.rs`（`trash`） | 只走回收站，不做永久删除 |
+| 扫描页四段台账 + 文件流水 | 完成 | `ui.rs/state.rs` | 边扫边看，可中止 |
+| 相似图（dHash + BK-tree） | 未开始 | — | v1.1，等第 11 节第 2 问拍板 |
+| NTFS MFT 直读（USN 增量） | 未开始 | — | M4，需卷句柄与管理员权限 |
+| 快捷键（Ctrl+Z / Ctrl+Y） | 未开始 | — | 按钮已可用，快捷键待接焦点系统 |
