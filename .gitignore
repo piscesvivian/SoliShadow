@@ -1,5 +1,6 @@
 # Rust
 /target
+/tools/index-bench/target
 **/*.rs.bk
 *.pdb
 

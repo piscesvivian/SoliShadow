@@ -1,87 +1,338 @@
-//! 用户偏好：主题（深/浅）与界面语言（中/英）。
+//! 本机配置：外观、界面语言、保护区。
 //!
-//! 存成一个两行的文本文件，不引 serde —— 偏好只有两个字段，
-//! 为一个 `key=value` 解析去拉一整套序列化依赖不值当。
+//! 唯一一处：`%LOCALAPPDATA%\dupfind\config.toml`，首次启动写成默认值。
+//! 解析与生成一律走 `serde` + `toml`：结构体 derive 出来，缺字段由
+//! `#[serde(default)]` 补默认值，不认识的顶层节（用户手写的备注节等）
+//! 走 `#[serde(flatten)]` 原样带回去，不在保存时删掉。
 //!
-//! 读的时候用全局原子量：`tokens()` 和 `i18n::t()` 在整棵渲染树里被调用几十次，
+//! 读的时候还要进全局原子量：`tokens()` 和 `i18n::t()` 在整棵渲染树里被调用几十次，
 //! 每次沿 `Context` 往下传偏好会把每个签名都污染一遍。
 
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-static DARK: AtomicBool = AtomicBool::new(true);
+use serde::{Deserialize, Serialize};
+
 static EN: AtomicBool = AtomicBool::new(false);
+
+/// 主题三态：跟随系统 / 深色 / 浅色。
+///
+/// 「跟随系统」不在启动时缓存成深或浅：系统在程序运行期间被改过之后，
+/// 只有窗口自己知道当前外观，所以分辨率交给 UI 层（`window.appearance()`）。
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemePref {
+    #[default]
+    Auto,
+    Dark,
+    Light,
+}
+
+impl ThemePref {
+    pub const ALL: [ThemePref; 3] = [ThemePref::Auto, ThemePref::Dark, ThemePref::Light];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            ThemePref::Auto => "跟随系统",
+            ThemePref::Dark => "深色",
+            ThemePref::Light => "浅色",
+        }
+    }
+
+    /// 解析环境变量值：`auto` / `dark` / `light`。
+    pub fn from_key(s: &str) -> Option<Self> {
+        match s.trim() {
+            "auto" => Some(ThemePref::Auto),
+            "dark" => Some(ThemePref::Dark),
+            "light" => Some(ThemePref::Light),
+            _ => None,
+        }
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Prefs {
-    pub dark: bool,
+    pub theme: ThemePref,
     pub en: bool,
 }
 
 impl Default for Prefs {
     fn default() -> Self {
-        Self { dark: true, en: false }
+        Self {
+            theme: ThemePref::Auto,
+            en: false,
+        }
     }
 }
 
 impl Prefs {
     /// 把偏好装进全局，并落盘。渲染下一帧就是新主题/新语言。
     pub fn apply(self) {
-        DARK.store(self.dark, Ordering::Relaxed);
         EN.store(self.en, Ordering::Relaxed);
         self.save();
     }
 
+    /// 启动时读：文件不存在就用默认值（跟随系统 + 中文，与定稿原型一致）。
     pub fn load(self) -> Self {
-        let Ok(s) = std::fs::read_to_string(path()) else {
-            return self;
-        };
-        let mut me = self;
-        for line in s.lines() {
-            let Some((k, v)) = line.split_once('=') else {
-                continue;
-            };
-            let on = v.trim() == "1" || v.trim().eq_ignore_ascii_case("true");
-            match k.trim() {
-                "dark" => me.dark = on,
-                "en" => me.en = on,
-                _ => {}
-            }
-        }
+        let me = load_prefs_at(&base_dir(), self);
         me.apply();
         me
     }
 
     pub fn save(self) {
-        let p = path();
-        if let Some(dir) = p.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let body = format!(
-            "dark={}\nen={}\n",
-            if self.dark { 1 } else { 0 },
-            if self.en { 1 } else { 0 }
-        );
-        let _ = std::fs::write(p, body);
+        save_prefs_at(&base_dir(), self);
     }
 
-    /// 启动时读：文件不存在就用默认值（深色 + 中文，与定稿原型一致）。
     pub fn boot() -> Self {
-        let me = Self::default().load();
-        me
+        Self::default().load()
     }
-}
-
-pub fn dark() -> bool {
-    DARK.load(Ordering::Relaxed)
 }
 
 pub fn en() -> bool {
     EN.load(Ordering::Relaxed)
 }
 
-fn path() -> std::path::PathBuf {
-    let base = std::env::var_os("LOCALAPPDATA")
+pub(crate) fn base_dir() -> std::path::PathBuf {
+    std::env::var_os("LOCALAPPDATA")
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir);
-    base.join("dupfind").join("prefs.txt")
+        .unwrap_or_else(std::env::temp_dir)
+        .join("dupfind")
+}
+
+/// 保护区必须落盘：它是删除决策的唯一否决器，刷新一次就忘掉等于没有。
+pub fn load_protected() -> HashSet<PathBuf> {
+    load_protected_at(&base_dir())
+}
+
+pub fn save_protected(set: &HashSet<PathBuf>) {
+    save_protected_at(&base_dir(), set);
+}
+
+/// config.toml 的全貌。空文件、缺节、缺键都靠 `#[serde(default)]` 补出来。
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Config {
+    appearance: Appearance,
+    language: Language,
+    protected: Protected,
+    /// 用户自己加的节 / 键：不认识也原样带回去，保存时不声不响删掉太伤人。
+    #[serde(flatten)]
+    extra: HashMap<String, toml::Value>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Appearance {
+    theme: ThemePref,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Language {
+    lang: Lang,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Lang {
+    #[default]
+    Zh,
+    En,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Protected {
+    dirs: Vec<PathBuf>,
+}
+
+impl Config {
+    fn prefs(&self) -> Prefs {
+        Prefs {
+            theme: self.appearance.theme,
+            en: self.language.lang == Lang::En,
+        }
+    }
+
+    fn set_prefs(&mut self, prefs: Prefs) {
+        self.appearance.theme = prefs.theme;
+        self.language.lang = if prefs.en { Lang::En } else { Lang::Zh };
+    }
+}
+
+/// 写盘时固定加在最前面的说明。`toml::to_string` 只序列化结构，注释得自己带。
+const HEADER: &str = "\
+# 重影 · 本机配置
+#
+# [appearance] theme = \"auto\" 跟随系统 / \"dark\" 深色 / \"light\" 浅色
+# [language]   lang  = \"zh\" 中文 / \"en\" 英文
+# [protected]  dirs  = [\"D:\\\\Photos\"] 目录前缀匹配，命中即永不纳入待删
+#
+# 改完后重启生效；界面上的改动也会写回这里（重写时不保留文件里的注释）。
+# 删掉本文件即回到默认值：跟随系统 + 中文 + 无保护区。
+";
+
+fn config_path_in(dir: &Path) -> PathBuf {
+    dir.join("config.toml")
+}
+
+fn read_scan(dir: &Path) -> Option<Config> {
+    let text = std::fs::read_to_string(config_path_in(dir)).ok()?;
+    toml::from_str(&text).ok()
+}
+
+fn read_config(dir: &Path) -> Config {
+    read_scan(dir).unwrap_or_default()
+}
+
+fn write_config_in(dir: &Path, cfg: &Config) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let mut cfg = cfg.clone();
+    cfg.protected.dirs.sort();
+    cfg.protected.dirs.dedup();
+    let body = toml::to_string_pretty(&cfg)
+        .map_err(|e| std::io::Error::other(format!("配置序列化失败：{e}")))?;
+    std::fs::write(config_path_in(dir), format!("{HEADER}\n{body}"))
+}
+
+fn load_prefs_at(dir: &Path, fallback: Prefs) -> Prefs {
+    read_scan(dir).map(|c| c.prefs()).unwrap_or(fallback)
+}
+
+fn save_prefs_at(dir: &Path, prefs: Prefs) {
+    let mut cfg = read_config(dir); // 只改外观与语言，保护区原样留着
+    cfg.set_prefs(prefs);
+    let _ = write_config_in(dir, &cfg);
+}
+
+fn load_protected_at(dir: &Path) -> HashSet<PathBuf> {
+    read_config(dir).protected.dirs.into_iter().collect()
+}
+
+fn save_protected_at(dir: &Path, set: &HashSet<PathBuf>) {
+    let mut cfg = read_config(dir);
+    cfg.protected.dirs = set.iter().cloned().collect();
+    let _ = write_config_in(dir, &cfg);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scratch(tag: &str) -> PathBuf {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir =
+            std::env::temp_dir().join(format!("dupfind-cfg-{}-{tag}-{stamp}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn cfg_with(theme: ThemePref, en: bool, dirs: &[&str]) -> Config {
+        Config {
+            appearance: Appearance { theme },
+            language: Language {
+                lang: if en { Lang::En } else { Lang::Zh },
+            },
+            protected: Protected {
+                dirs: dirs.iter().map(PathBuf::from).collect(),
+            },
+            extra: HashMap::new(),
+        }
+    }
+
+    #[test]
+    fn writes_and_reads_back_all_three_sections() {
+        let dir = scratch("roundtrip");
+        let cfg = cfg_with(ThemePref::Dark, true, &[r"D:\Photos", r"E:\备份"]);
+        write_config_in(&dir, &cfg).unwrap();
+
+        let text = std::fs::read_to_string(config_path_in(&dir)).unwrap();
+        assert!(text.starts_with("# 重影"), "首次落盘要带说明");
+        assert!(text.contains("[appearance]"));
+        assert!(text.contains("[language]"));
+        assert!(text.contains("[protected]"));
+        assert_eq!(read_config(&dir), cfg);
+
+        save_prefs_at(
+            &dir,
+            Prefs {
+                theme: ThemePref::Light,
+                en: false,
+            },
+        );
+        assert_eq!(
+            load_prefs_at(&dir, Prefs::default()).theme,
+            ThemePref::Light
+        );
+        assert_eq!(
+            load_protected_at(&dir),
+            cfg.protected.dirs.iter().cloned().collect::<HashSet<_>>(),
+            "改外观不能把保护区写丢"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn unknown_sections_survive_save() {
+        let dir = scratch("extra");
+        std::fs::write(
+            config_path_in(&dir),
+            "[appearance]\ntheme = \"dark\"\n\n[mine]\nkeep = 1\n",
+        )
+        .unwrap();
+
+        save_prefs_at(
+            &dir,
+            Prefs {
+                theme: ThemePref::Light,
+                en: true,
+            },
+        );
+
+        let text = std::fs::read_to_string(config_path_in(&dir)).unwrap();
+        assert!(text.contains("[mine]"), "用户自己加的节不能被删");
+        assert!(text.contains("keep = 1"));
+        assert!(text.contains("theme = \"light\""));
+        assert!(text.contains("lang = \"en\""));
+        assert_eq!(read_config(&dir).appearance.theme, ThemePref::Light);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn dirs_are_written_once_sorted_and_deduped() {
+        let dir = scratch("dirs");
+        write_config_in(
+            &dir,
+            &cfg_with(ThemePref::Auto, false, &[r"E:\B", r"D:\A", r"D:\A"]),
+        )
+        .unwrap();
+
+        let text = std::fs::read_to_string(config_path_in(&dir)).unwrap();
+        assert_eq!(text.matches("dirs =").count(), 1);
+        assert_eq!(
+            read_config(&dir).protected.dirs,
+            vec![PathBuf::from(r"D:\A"), PathBuf::from(r"E:\B")]
+        );
+
+        save_protected_at(&dir, &HashSet::new());
+        assert!(
+            std::fs::read_to_string(config_path_in(&dir))
+                .unwrap()
+                .contains("dirs = []")
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn hash_and_quote_in_paths_are_kept() {
+        let dir = scratch("weird");
+        let weird = r"D:\A #1\it's";
+        write_config_in(&dir, &cfg_with(ThemePref::Auto, false, &[weird])).unwrap();
+        assert_eq!(read_config(&dir).protected.dirs, vec![PathBuf::from(weird)]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
