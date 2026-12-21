@@ -15,6 +15,11 @@ param(
 
 Add-Type -AssemblyName System.Drawing
 
+# 抓图进程自己必须是 DPI 感知的：200% 缩放下，非感知进程拿到的窗口矩形是"虚拟像素"，
+# PrintWindow 只把左上角一半内容画进 DC，截出来就像布局被裁掉半屏。
+Add-Type -Namespace Win32Dpi -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
+[void][Win32Dpi.Api]::SetProcessDPIAware()
+
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;

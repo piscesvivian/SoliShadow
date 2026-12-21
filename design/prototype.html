@@ -161,6 +161,9 @@ input{font-family:inherit; font-size:inherit;}
    ============================================================ */
 .view{flex:1; min-height:0; display:flex; flex-direction:column;}
 .setup-wrap{flex:1; overflow:auto; padding:var(--sp-7) var(--sp-6);}
+/* GPUI 的滚动条是覆盖式、不占布局宽度；原型若用经典滚动条，左列会恒窄 10 px。
+   验收要求两边同构，所以 setup 的滚动条改成不占位（仍可滚）。 */
+.setup-wrap::-webkit-scrollbar{width:0; height:0;}
 .setup-grid{max-width:1080px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:var(--sp-6);}
 .page-title{font-size:var(--fs-2xl); font-weight:650; letter-spacing:-.2px; margin:0 0 var(--sp-2);}
 .page-sub{color:var(--muted); margin:0; font-size:var(--fs-md);}
@@ -199,6 +202,19 @@ input{font-family:inherit; font-size:inherit;}
 .loc-row .btn{opacity:0; transition:opacity var(--dur) ease;}
 .loc-row:hover .btn{opacity:1;}
 
+/* 保护 = 位置行右侧的锁形开关：开启即该位置成为保护文件夹，行内出现「保护中」徽标。
+   保护区不再有独立入口（规则栏按钮 / 弹层 / 设置页列表）——保护关系就是"这个位置"。 */
+.loc-lock{
+  width:30px; height:28px; display:grid; place-items:center; border-radius:var(--r-sm);
+  color:var(--faint); flex:0 0 auto;
+  transition:background var(--dur) ease, color var(--dur) ease;
+}
+.loc-lock:hover{background:var(--surface-2); color:var(--fg);}
+.loc-lock.on{background:var(--primary-soft); color:var(--primary);}
+.loc-lock svg{width:15px; height:15px;}
+.loc-row.protected .loc-ico{background:var(--primary-soft); color:var(--primary);}
+.badge.protect{background:var(--primary-soft); color:var(--primary);}
+
 .opt-grid{display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-4) var(--sp-5);}
 .opt-grid .full{grid-column:1/-1;}
 .seg{display:flex; gap:2px; background:var(--surface-2); padding:2px; border-radius:var(--r-md);}
@@ -223,12 +239,37 @@ input{font-family:inherit; font-size:inherit;}
 .switch.on{background:var(--primary);}
 .switch.on::after{transform:translateX(15px);}
 
-.est{display:flex; flex-direction:column; gap:var(--sp-4);}
-.est-row{display:flex; align-items:baseline; justify-content:space-between; gap:var(--sp-4);}
-.est-label{font-size:var(--fs-sm); color:var(--muted);}
-.est-value{font-size:var(--fs-md); font-weight:600;}
+/* 全站卡片键值行规范：单行定高 19px；标签固定 72px 列、左对齐；
+   数值右对齐，右边缘与卡片内容右缘共线（不用 space-between 撑满）。 */
+.est{display:flex; flex-direction:column; gap:var(--sp-5);}
+.est-row{display:flex; align-items:center; height:19px; gap:var(--sp-3);}
+.est-label{flex:0 0 72px; width:72px; font-size:var(--fs-sm); color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.est-value{margin-left:auto; min-width:0; font-size:var(--fs-md); font-weight:600; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .est-note{margin-top:var(--sp-2); padding-top:var(--sp-4); border-top:1px solid var(--border); font-size:var(--fs-sm); color:var(--faint); line-height:1.6;}
 .vline{display:flex; flex-direction:column; gap:var(--sp-4);}
+
+/* ============================================================
+   View: settings（左下角齿轮进入，只放外观 / 语言 / 版本）
+   ============================================================ */
+.pref-row{display:flex; align-items:center; gap:var(--sp-4);}
+.pref-row .pref-label{width:56px; flex:0 0 56px; font-size:var(--fs-sm); color:var(--muted);}
+.pref-row .seg{flex:1; max-width:240px;}
+/* 主题预览：同一套 token 画的小窗，切换主题即刻换色 —— 让"深/浅"不只是两个词 */
+.theme-preview{margin-top:var(--sp-4); border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; background:var(--bg);}
+.tp-bar{height:26px; display:flex; align-items:center; gap:6px; padding:0 8px; background:var(--surface); border-bottom:1px solid var(--border);}
+.tp-bar i{width:6px; height:6px; border-radius:50%; background:var(--border-strong);}
+.tp-bar span{margin-left:auto; font-size:10px; color:var(--faint);}
+.tp-body{display:flex; height:112px;}
+.tp-rail{width:28px; flex:0 0 28px; display:flex; flex-direction:column; gap:5px; padding:8px 7px; background:var(--surface); border-right:1px solid var(--border);}
+.tp-rail i{height:6px; border-radius:2px; background:var(--border-strong);}
+.tp-rail i.on{background:var(--primary);}
+.tp-main{flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; padding:10px 12px;}
+.tp-main b{font-size:11px; font-weight:600; color:var(--fg);}
+.tp-line{display:block; height:5px; border-radius:2px; background:var(--border-strong);}
+.tp-line.s{width:62%;}
+.tp-card{display:flex; flex-direction:column; gap:5px; padding:7px 9px; border:1px solid var(--border); border-radius:var(--r-sm); background:var(--surface);}
+.tp-btn{margin-top:auto; align-self:flex-start; padding:3px 9px; border-radius:4px; background:var(--primary); color:var(--primary-fg); font-size:10px; font-weight:600;}
+.tp-cap{padding:6px 10px; border-top:1px solid var(--border); background:var(--surface); font-size:var(--fs-xs); color:var(--faint);}
 
 /* ============================================================
    View: scanning
@@ -359,23 +400,6 @@ input{font-family:inherit; font-size:inherit;}
 .rulesbar .label{font-size:var(--fs-sm); color:var(--muted); display:flex; align-items:center; gap:5px;}
 .rulesbar .sep{width:1px; height:16px; background:var(--border);}
 .rulesbar .sel-tags{display:flex; gap:var(--sp-2); align-items:center; flex-wrap:wrap;}
-.protect-wrap{position:relative; display:flex; align-items:center;}
-.popover{
-  position:absolute; top:calc(100% + 6px); left:0; z-index:40; width:330px;
-  background:var(--elevated); border:1px solid var(--border-strong); border-radius:var(--r-lg);
-  box-shadow:var(--shadow-pop); padding:var(--sp-2); max-height:316px; overflow:auto;
-}
-.pop-head{padding:6px var(--sp-3) 8px; font-size:var(--fs-xs); color:var(--faint); line-height:1.5;}
-.pop-row{display:flex; align-items:center; gap:var(--sp-3); width:100%; padding:6px var(--sp-3); border-radius:var(--r-sm); text-align:left;}
-.pop-row:hover{background:var(--surface-2);}
-.pop-row .fp{flex:1; min-width:0; font-size:var(--fs-sm); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; direction:rtl; text-align:left;}
-.pop-row .fc{font-size:var(--fs-xs); color:var(--faint); font-variant-numeric:tabular-nums; flex:0 0 auto;}
-.pop-check{
-  width:14px; height:14px; border-radius:3px; border:1px solid var(--border-strong);
-  display:grid; place-items:center; font-size:9px; color:var(--primary-fg); flex:0 0 auto;
-}
-.pop-row.on .pop-check{background:var(--primary); border-color:var(--primary);}
-.pop-empty{padding:var(--sp-4) var(--sp-3); font-size:var(--fs-sm); color:var(--faint); text-align:center;}
 
 .rgrid{flex:1; min-height:0; display:grid; grid-template-columns:308px minmax(0,1fr) 372px;}
 
@@ -760,7 +784,11 @@ input{font-family:inherit; font-size:inherit;}
       </button>
       <div class="rail-items" id="rail-items"></div>
       <div class="rail-foot">
-        <div class="rail-note">结果来自本地索引，不上传。<br>删除只进回收站。</div>
+        <button class="rail-item" id="rail-settings" title="设置" aria-label="设置">
+          <span class="ri-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 00-2 2v.18a2 2 0 01-1 1.73l-.43.25a2 2 0 01-2 0l-.15-.08a2 2 0 00-2.73.73l-.22.38a2 2 0 00.73 2.73l.15.1a2 2 0 011 1.72v.51a2 2 0 01-1 1.74l-.15.09a2 2 0 00-.73 2.73l.22.38a2 2 0 002.73.73l.15-.08a2 2 0 012 0l.43.25a2 2 0 011 1.73V20a2 2 0 002 2h.44a2 2 0 002-2v-.18a2 2 0 011-1.73l.43-.25a2 2 0 012 0l.15.08a2 2 0 002.73-.73l.22-.39a2 2 0 00-.73-2.73l-.15-.08a2 2 0 01-1-1.74v-.5a2 2 0 011-1.74l.15-.09a2 2 0 00.73-2.73l-.22-.38a2 2 0 00-2.73-.73l-.15.08a2 2 0 01-2 0l-.43-.25a2 2 0 01-1-1.73V4a2 2 0 00-2-2z"/></svg></span>
+          <span class="ri-label">设置</span>
+          <span class="ri-state"></span>
+        </button>
       </div>
     </nav>
 
@@ -770,7 +798,7 @@ input{font-family:inherit; font-size:inherit;}
       <div class="page-head">
         <h1 class="page-title">扫描重复图片</h1>
         <p class="page-sub">先枚举文件，再按大小分组，只对候选文件做前缀与全量校验。图片按内容比对，不看文件名。</p>
-        <div class="cfg-note" id="cfg-note">当前结果基于「全量确认 · 仅图片 · 最小 64 KB」</div>
+        <div class="cfg-note" id="cfg-note">当前结果基于「采样确认 · 仅图片 · 最小 64 KB」</div>
       </div>
       <div class="setup-grid">
         <div class="vline">
@@ -789,6 +817,8 @@ input{font-family:inherit; font-size:inherit;}
                     <div class="loc-path">D:\Photos</div>
                     <div class="loc-meta">412,309 个文件 · <span style="color:var(--success)">NVMe · 读取约 4.2 GB/s</span></div>
                   </div>
+                  <button class="loc-lock on" data-protect="D:\Photos" aria-pressed="true" title="取消保护此位置" aria-label="取消保护此位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button>
+                  <span class="badge protect">保护中</span>
                   <span class="badge">已索引</span>
                   <button class="icon-btn" title="移除" aria-label="移除"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
                 </div>
@@ -798,6 +828,8 @@ input{font-family:inherit; font-size:inherit;}
                     <div class="loc-path">E:\备份</div>
                     <div class="loc-meta">208,500 个文件 · <span style="color:var(--warn)">USB 2.0 · 读取约 32 MB/s</span></div>
                   </div>
+                  <button class="loc-lock" data-protect="E:\备份" aria-pressed="false" title="保护此位置" aria-label="保护此位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button>
+                  <span class="badge protect hidden">保护中</span>
                   <span class="badge">已索引</span>
                   <button class="icon-btn" title="移除" aria-label="移除"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
                 </div>
@@ -811,13 +843,18 @@ input{font-family:inherit; font-size:inherit;}
               <div class="opt-grid">
                 <div class="field">
                   <label>最小文件</label>
-                  <div class="select">64 KB <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9l6 6 6-6"/></svg></div>
+                  <div class="seg" id="minsize-seg">
+                    <button data-min="0">0 KB</button>
+                    <button data-min="65536" class="on">64 KB</button>
+                    <button data-min="1048576">1 MB</button>
+                    <button data-min="10485760">10 MB</button>
+                  </div>
                 </div>
                 <div class="field full">
                   <label>确认级别</label>
                   <div class="seg" id="conf-seg">
-                    <button data-conf="sample">采样确认</button>
-                    <button data-conf="full" class="on">全量确认</button>
+                    <button data-conf="sample" class="on">采样确认</button>
+                    <button data-conf="full">全量确认</button>
                     <button data-conf="byte">逐字节</button>
                   </div>
                 </div>
@@ -1256,6 +1293,85 @@ input{font-family:inherit; font-size:inherit;}
       </div>
     </div>
   </main>
+
+  <!-- ===================== 视图：设置（左下角齿轮进入） ===================== -->
+  <main class="view hidden" id="view-settings">
+    <div class="setup-wrap">
+      <div class="page-head">
+        <h1 class="page-title">设置</h1>
+        <p class="page-sub">外观、语言与版本信息。这里不放扫描配置 —— 改这里不会让已有结果过期。</p>
+      </div>
+      <div class="setup-grid">
+        <div class="vline">
+          <div class="card">
+            <div class="card-head"><div class="card-title">外观</div><div class="muted" style="font-size:var(--fs-sm)">立即生效</div></div>
+            <div class="card-body">
+              <div class="pref-row">
+                <span class="pref-label">主题</span>
+                <div class="seg" id="theme-seg">
+                  <button data-theme-opt="auto" class="on">跟随系统</button>
+                  <button data-theme-opt="dark">深色</button>
+                  <button data-theme-opt="light">浅色</button>
+                </div>
+              </div>
+              <div class="theme-preview">
+                <div class="tp-bar"><i></i><i></i><i></i><span>重影 — 图片查重</span></div>
+                <div class="tp-body">
+                  <div class="tp-rail"><i class="on"></i><i></i><i></i><i></i></div>
+                  <div class="tp-main">
+                    <b>重复结果</b>
+                    <span class="tp-line"></span>
+                    <div class="tp-card">
+                      <span class="tp-line"></span>
+                      <span class="tp-line s"></span>
+                    </div>
+                    <span class="tp-btn">移入回收站…</span>
+                  </div>
+                </div>
+                <div class="tp-cap" id="tp-cap">预览 · 深色</div>
+              </div>
+              <div class="faint" style="font-size:var(--fs-xs); margin-top:var(--sp-3); line-height:1.55">
+                主题只改配色，不改布局与字号；偏好保存到本机，下次启动沿用。
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div class="card-title">语言</div><div class="muted" style="font-size:var(--fs-sm)">立即生效</div></div>
+            <div class="card-body">
+              <div class="pref-row">
+                <span class="pref-label">界面语言</span>
+                <div class="seg" id="lang-seg">
+                  <button data-lang-opt="zh" class="on">中文</button>
+                  <button data-lang-opt="en">English</button>
+                </div>
+              </div>
+              <div class="faint" style="font-size:var(--fs-xs); margin-top:var(--sp-3); line-height:1.55">
+                只换界面文案，不动文件名、路径与扫描结果。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="vline">
+          <div class="card">
+            <div class="card-head"><div class="card-title">版本信息</div><span class="badge">v0.1.0</span></div>
+            <div class="card-body">
+              <div class="est">
+                <div class="est-row"><span class="est-label">版本</span><span class="est-value num">0.1.0</span></div>
+                <div class="est-row"><span class="est-label">功能里程碑</span><span class="est-value num">v1.1</span></div>
+                <div class="est-row"><span class="est-label">内核</span><span class="est-value num" style="font-size:var(--fs-sm)">dupfind-core 0.1.0</span></div>
+                <div class="est-row"><span class="est-label">界面框架</span><span class="est-value num" style="font-size:var(--fs-sm)">GPUI · gpui-kit 1.0</span></div>
+                <div class="est-row"><span class="est-label">构建</span><span class="est-value num" style="font-size:var(--fs-sm)">Debug（本地）</span></div>
+                <div class="est-row"><span class="est-label">许可</span><span class="est-value num" style="font-size:var(--fs-sm)">MIT</span></div>
+              </div>
+              <div class="est-note">数据目录：<span class="num">%LOCALAPPDATA%\dupfind</span>（偏好 / 索引 / 缩略图 / 删除记录）。结果只在本机，不上传。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
   </div>
 </div>
 
@@ -1400,10 +1516,11 @@ const GROUPS = [
    ============================================================ */
 const state = {
   view: "setup",
-  theme: "dark",
+  theme: "auto",
+  lang: "zh",
   tab: "images",
   rules: { marker: true, length: true, folder: true, res: false, time: false },
-  protectedFolders: [D, D + "\\2024\\原片"],
+  protectedFolders: [D],
   groups: GROUPS.map(g => JSON.parse(JSON.stringify(g))),
   groupId: "g1",
   previewId: null,
@@ -1421,7 +1538,9 @@ const state = {
   visited: { setup: true },
   scanStarted: false,
   hasResults: false,
-  conf: "full",
+  conf: "sample",
+  /* 0 = 不过滤；预置档与桌面端一致 */
+  minSize: 64 * 1024,
   imagesOnly: true,
   stale: false,
   scanConf: null,    /* 产出当前结果时用的确认级别 */
@@ -1838,57 +1957,40 @@ function renderFooter() {
   document.getElementById("btn-exec").disabled = del === 0;
 }
 
-let popOpen = false;
-
-/* 当前结果里出现过的文件夹，按文件数排序 —— 快速勾选的数据源 */
-function folderCandidates() {
-  const map = new Map();
-  state.groups.forEach(g => g.files.forEach(f => {
-    const d = dirOf(f.path);
-    map.set(d, (map.get(d) || 0) + 1);
-  }));
-  return Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, 40);
+/* 保护关系挂在扫描位置上：行右侧的锁形开关就是唯一入口，不再有规则栏按钮与弹层。
+   行内状态 = 锁高亮 + 「保护中」徽标 + 图标框转主色，一眼能看出哪个位置受保护。 */
+function renderLocLocks() {
+  document.querySelectorAll(".loc-lock").forEach(btn => {
+    const on = state.protectedFolders.includes(btn.dataset.protect);
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", String(on));
+    const label = on ? "取消保护此位置" : "保护此位置";
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+    const row = btn.closest(".loc-row");
+    if (!row) return;
+    row.classList.toggle("protected", on);
+    const badge = row.querySelector(".badge.protect");
+    if (badge) badge.classList.toggle("hidden", !on);
+  });
 }
+
+document.querySelectorAll(".loc-lock").forEach(btn => {
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleFolder(btn.dataset.protect);
+  });
+});
+
 function toggleFolder(dir) {
   if (state.protectedFolders.includes(dir)) {
     state.protectedFolders = state.protectedFolders.filter(x => x !== dir);
   } else {
     state.protectedFolders.push(dir);
   }
-  render();
-}
-
-function buildPopover() {
-  const pop = document.createElement("div");
-  pop.className = "popover";
-  const head = document.createElement("div");
-  head.className = "pop-head";
-  head.textContent = "勾选的文件夹在同一组里优先保留；这里只列本次扫描出现过的文件夹。";
-  pop.appendChild(head);
-
-  const rows = folderCandidates();
-  if (!rows.length) {
-    const empty = document.createElement("div");
-    empty.className = "pop-empty";
-    empty.textContent = "结果里还没有文件夹";
-    pop.appendChild(empty);
-    return pop;
-  }
-  rows.forEach(([dir, n]) => {
-    const on = state.protectedFolders.includes(dir);
-    const row = document.createElement("button");
-    row.className = "pop-row" + (on ? " on" : "");
-    row.innerHTML =
-      '<span class="pop-check">' + (on ? "✓" : "") + "</span>" +
-      '<span class="fp">' + esc(dir) + "</span>" +
-      '<span class="fc">' + n + " 个</span>";
-    row.addEventListener("click", (e) => {
-      e.stopPropagation();
-      toggleFolder(dir);
-    });
-    pop.appendChild(row);
-  });
-  return pop;
+  renderLocLocks();
+  renderRules();
+  if (state.view === "results") renderPreview();
 }
 
 function renderRules() {
@@ -1909,30 +2011,14 @@ function renderRules() {
     tags.appendChild(t);
   });
 
-  /* 空态提示 + 添加入口：删光了也能配置回来 */
+  /* 空态提示：入口在扫描位置行，规则栏只反映结果，不再放"添加"按钮 */
   if (!state.protectedFolders.length) {
     const hint = document.createElement("span");
     hint.className = "faint";
     hint.style.fontSize = "var(--fs-sm)";
-    hint.textContent = "未设置";
+    hint.textContent = "未设置 · 在扫描位置行点锁形按钮";
     tags.appendChild(hint);
   }
-
-  const wrap = document.createElement("div");
-  wrap.className = "protect-wrap";
-  const btn = document.createElement("button");
-  btn.className = "btn ghost sm";
-  btn.id = "btn-protect";
-  btn.innerHTML =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>保护文件夹';
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    popOpen = !popOpen;
-    render();
-  });
-  wrap.appendChild(btn);
-  if (popOpen) wrap.appendChild(buildPopover());
-  tags.appendChild(wrap);
 
   /* 改判痕迹必须可见，但不许挪动别的元素：
      放进底部执行条的固定槽位（宽度恒定），不再挂规则栏 —— 规则栏里它会挤开整排芯片。 */
@@ -1957,6 +2043,7 @@ function renderRules() {
 }
 
 function render() {
+  renderLocLocks();
   if (state.view === "results") {
     if (state.liveCount != null) {
       const live = activeGroups();
@@ -2071,10 +2158,10 @@ function selectGroup(id) {
    左侧导航（WinUI NavigationView 的 LeftCompact）
    ============================================================ */
 const NAV = [
-  { id: "setup", label: "扫描设置", icon: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/>' },
-  { id: "scan", label: "扫描进度", icon: '<path d="M3 12h4l2.5-7 4 14 2.5-7h5"/>' },
+  { id: "setup", label: "扫描设置", icon: '<path d="M20 20a2 2 0 002-2V8a2 2 0 00-2-2h-7.9a2 2 0 01-1.69-.9L9.6 3.9A2 2 0 007.93 3H4a2 2 0 00-2 2v13a2 2 0 002 2z"/>' },
+  { id: "scan", label: "扫描进度", icon: '<path d="M21 12a9 9 0 11-6.219-8.56"/>' },
   { id: "results", label: "重复结果", icon: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A2.5 2.5 0 0012.5 3h-6A3.5 3.5 0 003 6.5v6A2.5 2.5 0 005.5 15"/>' },
-  { id: "cache", label: "缓存与索引", icon: '<ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/><path d="M5 11.5v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/>' }
+  { id: "cache", label: "缓存与索引", icon: '<path d="M22 12H2"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/><path d="M6 16h.01"/><path d="M10 16h.01"/>' }
 ];
 
 function navState(id) {
@@ -2103,6 +2190,8 @@ function renderRail() {
     host.appendChild(b);
   });
   document.getElementById("rail").classList.toggle("wide", !!state.navWide);
+  const gear = document.getElementById("rail-settings");
+  if (gear) gear.classList.toggle("on", state.view === "settings");
 }
 
 function go(id) {
@@ -2137,7 +2226,7 @@ function renderCfgNote() {
   }
   const swImgs = document.querySelector('[data-kind="images"]');
   const imagesOnly = swImgs ? swImgs.classList.contains("on") : true;
-  const cur = confLabel(state.conf) + " · " + (imagesOnly ? "仅图片" : "全部文件") + " · 最小 64 KB";
+  const cur = confLabel(state.conf) + " · " + (imagesOnly ? "仅图片" : "全部文件") + " · 最小 " + minSizeLabel();
   if (state.stale) {
     host.className = "cfg-note warn";
     host.textContent = "配置已改动：结果仍基于「" + confLabel(state.scanConf) + "」，重扫后才会用「" + cur + "」";
@@ -2167,7 +2256,7 @@ function renderStale() {
   }
 }
 
-const VIEWS = ["setup", "scan", "results", "cache"];
+const VIEWS = ["setup", "scan", "results", "cache", "settings"];
 function setView(v) {
   state.view = v;
   VIEWS.forEach(name => {
@@ -2642,18 +2731,49 @@ document.querySelectorAll("[data-switch]").forEach(sw => {
   });
 });
 
+/* 主题：跟随系统 / 深色 / 浅色 三态；标题栏按钮与设置页分段共用 applyTheme */
+const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+function resolvedTheme() {
+  return state.theme === "auto" ? (darkQuery.matches ? "dark" : "light") : state.theme;
+}
+function themeLabel(t) {
+  return t === "auto" ? "跟随系统" : t === "dark" ? "深色" : "浅色";
+}
+function applyTheme(t) {
+  state.theme = t;
+  const eff = resolvedTheme();
+  document.documentElement.setAttribute("data-theme", eff);
+  document.querySelectorAll("#theme-seg button").forEach(b => {
+    b.classList.toggle("on", b.dataset.themeOpt === t);
+  });
+  const cap = document.getElementById("tp-cap");
+  if (cap) {
+    cap.textContent = "预览 · " + themeLabel(t) +
+      (t === "auto" ? "（" + themeLabel(eff) + "）" : "");
+  }
+}
+darkQuery.addEventListener("change", () => { if (state.theme === "auto") applyTheme("auto"); });
 document.getElementById("theme-btn").addEventListener("click", () => {
-  state.theme = state.theme === "dark" ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", state.theme);
+  applyTheme(resolvedTheme() === "dark" ? "light" : "dark");
+});
+document.querySelectorAll("#theme-seg button").forEach(b => {
+  b.addEventListener("click", () => applyTheme(b.dataset.themeOpt));
 });
 
-/* 点击保护区弹层外部时关闭 */
-document.addEventListener("click", (e) => {
-  if (!popOpen) return;
-  if (e.target.closest(".protect-wrap")) return;
-  popOpen = false;
-  render();
+/* 语言：原型只演示控件（文案切换在实现端生效），选中态与落盘口径和桌面端一致 */
+document.querySelectorAll("#lang-seg button").forEach(b => {
+  b.addEventListener("click", () => {
+    if (state.lang === b.dataset.langOpt) return;
+    state.lang = b.dataset.langOpt;
+    document.querySelectorAll("#lang-seg button").forEach(x => {
+      x.classList.toggle("on", x === b);
+    });
+    toast("原型：界面语言切到 " + (state.lang === "en" ? "English（实现端立即生效）" : "中文"));
+  });
 });
+
+/* 左下角齿轮：设置是旁挂页，不占主流程的三个步骤 */
+document.getElementById("rail-settings").addEventListener("click", () => go("settings"));
 
 /* 确认级别：真正改变读多少、多久 —— 不是装饰性开关 */
 const CONF_PRESET = {
@@ -2661,6 +2781,24 @@ const CONF_PRESET = {
   full:   { full: "21.4 GB", nvme: "约 2 分 10 秒", usb: "约 46 分钟", note: "从前缀续算到文件尾，不重读。同一份数据在两块盘上差 20 倍，所以分开报。" },
   byte:   { full: "21.4 GB × 2（含复核）", nvme: "约 4 分 20 秒", usb: "约 1 小时 32 分", note: "对“即将删除”的文件再逐字节比一次，零误删，代价是再读一遍盘。" }
 };
+function minSizeLabel() {
+  const n = state.minSize;
+  return n === 0 ? "0 KB" : n >= 1048576 ? (n / 1048576) + " MB" : (n / 1024) + " KB";
+}
+function applyMinSize(n) {
+  document.querySelectorAll("#minsize-seg button").forEach(b => {
+    b.classList.toggle("on", Number(b.dataset.min) === n);
+  });
+}
+document.querySelectorAll("#minsize-seg button").forEach(b => {
+  b.addEventListener("click", () => {
+    const n = Number(b.dataset.min);
+    if (state.minSize === n) return;
+    state.minSize = n;
+    applyMinSize(n);
+    markConfigDirty("最小文件");
+  });
+});
 function applyConf(level) {
   document.querySelectorAll("#conf-seg button").forEach(b => b.classList.toggle("on", b.dataset.conf === level));
   const p = CONF_PRESET[level];
@@ -2889,7 +3027,6 @@ document.addEventListener("keydown", (e) => {
     if (idx > 0) selectGroup(list[idx - 1].id);
   } else if (e.key === "Escape") {
     document.getElementById("overlay-root").innerHTML = "";
-    if (popOpen) { popOpen = false; render(); }
   } else if (e.key === "x") {
     const g = curGroup();
     if (!g) return;
@@ -2914,7 +3051,9 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* first paint */
+applyTheme(state.theme);
 renderRules();
+renderLocLocks();
 renderRail();
 renderCfgNote();
 renderStale();

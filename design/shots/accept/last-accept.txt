@@ -1,0 +1,152 @@
+== cargo build -p dupfind-app --features driver
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.69s
+== 启动 E:\Project\rust-dup-files\target\debug\dupfind-app.exe
+== 回复 75 条 / 命令 75 条
+  [0] windows -> {"ok":true,"windows":[{"id":4294967297,"title":"","width":1200.0,"height":800.0,"visible":true,"denied":false,"target":true}]}
+  [1] wait 2500 -> {"ok":true}
+  [2] find id:action-bar -> {"ok":true,"count":1,"elements":[{"role":null,"label":null,"value":null,"bounds":{"x":186.0,"y":744.0,"width":1014.0,"height":56.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","action-bar"]}]}
+  [3] find id:stat-groups -> {"ok":true,"count":1,"elements":[{"role":null,"label":"组 3","value":null,"bounds":{"x":202.0,"y":750.5,"width":88.0,"height":44.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","action-bar","gpui_component::status_bar::StatusBar","stat-groups"]}]}
+  [4] find id:stat-keep -> {"ok":true,"count":1,"elements":[{"role":null,"label":"保留 3","value":null,"bounds":{"x":402.0,"y":750.5,"width":88.0,"height":44.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","action-bar","gpui_component::status_bar::StatusBar","stat-keep"]}]}
+  [5] find id:stat-delete -> {"ok":true,"count":1,"elements":[{"role":null,"label":"待删 3","value":null,"bounds":{"x":302.0,"y":750.5,"width":88.0,"height":44.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","action-bar","gpui_component::status_bar::StatusBar","stat-delete"]}]}
+  [6] click id:bar-keep-all -> {"ok":true,"x":1027.0,"y":772.5,"clicks":1}
+  [7] wait 250 -> {"ok":true}
+  [8] find id:stat-keep -> {"ok":true,"count":1,"elements":[{"role":null,"label":"保留 6","value":null,"bounds":{"x":402.0,"y":750.5,"width":88.0,"height":44.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","action-bar","gpui_component::status_bar::StatusBar","stat-keep"]}]}
+  [9] find id:stat-delete -> {"ok":true,"count":1,"elements":[{"role":null,"label":"待删 0","value":null,"bounds":{"x":302.0,"y":750.5,"width":88.0,"height":44.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","action-bar","gpui_component::status_bar::StatusBar","stat-delete"]}]}
+  [10] click id:toolbar-undo -> {"ok":true,"x":1012.0,"y":22.5,"clicks":1}
+  [11] wait 250 -> {"ok":true}
+  [12] find id:stat-keep -> {"ok":true,"count":1,"elements":[{"role":null,"label":"保留 3","value":null,"bounds":{"x":402.0,"y":750.5,"width":88.0,"height":44.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","action-bar","gpui_component::status_bar::StatusBar","stat-keep"]}]}
+  [13] find id:protect-tag-0 -> {"ok":true,"count":1,"elements":[{"role":null,"label":"C:\\Users\\VivianPC\\AppData\\Local\\Temp\\dupfind-accept-9e9fb8ec\\照片母本","value":null,"bounds":{"x":826.0,"y":54.5,"width":202.0,"height":25.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","rules-bar","protect-tag-0"]}]}
+  [14] find id:rm-protect-0 -> {"ok":true,"count":1,"elements":[{"role":null,"label":null,"value":null,"bounds":{"x":1000.0,"y":59.5,"width":17.0,"height":15.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","rules-bar","protect-tag-0","gpui_component::tag::Tag","rm-protect-0"]}]}
+  [15] click id:rm-protect-0 -> {"ok":true,"x":1008.5,"y":67.0,"clicks":1}
+  [16] wait 300 -> {"ok":true}
+  [17] find id:protect-tag-0 -> {"ok":true,"count":0,"elements":[]}
+  [18] find id:protect-empty -> {"ok":true,"count":1,"elements":[{"role":null,"label":null,"value":null,"bounds":{"x":826.5,"y":57.0,"width":36.0,"height":19.5},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","rules-bar","protect-empty"]}]}
+  [19] click role:treeitem label:"扫描设置" -> {"ok":true,"x":92.5,"y":62.0,"clicks":1}
+  [20] wait 300 -> {"ok":true}
+  [21] find id:page-title -> {"ok":true,"count":1,"elements":[{"role":null,"label":"扫描设置","value":null,"bounds":{"x":210.0,"y":20.0,"width":966.0,"height":32.5},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","page-title"]}]}
+  [22] click id:open-settings -> {"ok":true,"x":92.5,"y":770.75,"clicks":1}
+  [23] wait 300 -> {"ok":true}
+  [24] find id:page-title -> {"ok":true,"count":1,"elements":[{"role":null,"label":"设置","value":null,"bounds":{"x":210.0,"y":22.5,"width":966.0,"height":32.5},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","page-title"]}]}
+  [25] find id:pref-theme-auto -> {"ok":true,"count":1,"elements":[{"role":"button","label":"跟随系统","value":null,"bounds":{"x":301.0,"y":179.0,"width":64.0,"height":32.0},"visible":true,"focused":false,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","settings-body","dupfind_app::components::card::Card","gpui_component::group_box::GroupBox","外观","dupfind_app::components::field_row::FieldRow","dupfind_app::components::segmented::Segmented","gpui_component::button::toggle::ToggleGroup","gpui_base::toggle_group::ToggleGroup","pref-theme-seg","gpui_component::button::toggle::Toggle","gpui_base::toggle::Toggle","pref-theme-auto"],"checked":false}]}
+  [26] find id:pref-lang-zh -> {"ok":true,"count":1,"elements":[{"role":"button","label":"中文","value":null,"bounds":{"x":301.0,"y":527.5,"width":40.0,"height":32.0},"visible":true,"focused":false,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","settings-body","dupfind_app::components::card::Card","gpui_component::group_box::GroupBox","语言","dupfind_app::components::field_row::FieldRow","dupfind_app::components::segmented::Segmented","gpui_component::button::toggle::ToggleGroup","gpui_base::toggle_group::ToggleGroup","pref-lang-seg","gpui_component::button::toggle::Toggle","gpui_base::toggle::Toggle","pref-lang-zh"],"checked":true}]}
+  [27] click id:pref-theme-light -> {"ok":true,"x":429.0,"y":195.0,"clicks":1}
+  [28] wait 300 -> {"ok":true}
+  [29] click id:pref-lang-en -> {"ok":true,"x":371.5,"y":543.5,"clicks":1}
+  [30] wait 300 -> {"ok":true}
+  [31] find id:page-title -> {"ok":true,"count":1,"elements":[{"role":null,"label":"Settings","value":null,"bounds":{"x":210.0,"y":22.5,"width":966.0,"height":32.5},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","page-title"]}]}
+  [32] click role:treeitem label:"Duplicates" -> {"ok":true,"x":92.5,"y":134.0,"clicks":1}
+  [33] wait 350 -> {"ok":true}
+  [34] find id:stat-groups -> {"ok":true,"count":1,"elements":[{"role":null,"label":"Groups 3","value":null,"bounds":{"x":202.0,"y":750.5,"width":88.0,"height":44.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","action-bar","gpui_component::status_bar::StatusBar","stat-groups"]}]}
+  [35] click id:rule-1 -> {"ok":true,"x":336.5,"y":66.75,"clicks":1}
+  [36] wait 300 -> {"ok":true}
+  [37] find id:stat-keep -> {"ok":true,"count":1,"elements":[{"role":null,"label":"Kept 3","value":null,"bounds":{"x":402.0,"y":750.5,"width":88.0,"height":44.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","action-bar","gpui_component::status_bar::StatusBar","stat-keep"]}]}
+  [38] click id:rule-1 -> {"ok":true,"x":336.5,"y":66.75,"clicks":2}
+  [39] wait 250 -> {"ok":true}
+  [40] key j -> {"ok":true}
+  [41] wait 250 -> {"ok":true}
+  [42] key 2 -> {"ok":true}
+  [43] key x -> {"ok":true}
+  [44] wait 300 -> {"ok":true}
+  [45] find id:stat-keep -> {"ok":true,"count":1,"elements":[{"role":null,"label":"Kept 4","value":null,"bounds":{"x":402.0,"y":750.5,"width":88.0,"height":44.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","action-bar","gpui_component::status_bar::StatusBar","stat-keep"]}]}
+  [46] key ctrl-z -> {"ok":true}
+  [47] wait 300 -> {"ok":true}
+  [48] find id:stat-keep -> {"ok":true,"count":1,"elements":[{"role":null,"label":"Kept 3","value":null,"bounds":{"x":402.0,"y":750.5,"width":88.0,"height":44.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","action-bar","gpui_component::status_bar::StatusBar","stat-keep"]}]}
+  [49] click role:treeitem label:"Scan settings" -> {"ok":true,"x":92.5,"y":62.0,"clicks":1}
+  [50] wait 300 -> {"ok":true}
+  [51] click id:opt-images-only -> {"ok":true,"x":797.0,"y":607.0,"clicks":1}
+  [52] wait 300 -> {"ok":true}
+  [53] click role:treeitem label:"Duplicates" -> {"ok":true,"x":92.5,"y":134.0,"clicks":1}
+  [54] wait 400 -> {"ok":true}
+  [55] find id:stale-bar -> {"ok":true,"count":1,"elements":[{"role":null,"label":null,"value":null,"bounds":{"x":186.0,"y":0.0,"width":1014.0,"height":83.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","dupfind_app::components::notice_bar::NoticeBar","stale-bar"]}]}
+  [56] click id:stale-restore -> {"ok":true,"x":1045.0,"y":29.0,"clicks":1}
+  [57] wait 300 -> {"ok":true}
+  [58] find id:stale-bar -> {"ok":true,"count":0,"elements":[]}
+  [59] click id:filter-input -> {"ok":true,"x":933.0,"y":22.5,"clicks":1}
+  [60] type "g1" -> {"ok":true,"characters":2}
+  [61] wait 800 -> {"ok":true}
+  [62] find id:group-0 -> {"ok":true,"count":0,"elements":[]}
+  [63] find id:group-2 -> {"ok":true,"count":1,"elements":[{"role":null,"label":"a.jpg","value":null,"bounds":{"x":190.0,"y":134.0,"width":299.0,"height":56.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","gpui_base::resizable::panel::ResizablePanelGroup","results-cols","gpui_base::resizable::panel::ResizablePanel","resizable-panel-0","groups-pane","groups","dupfind_app::components::group_row::GroupRow","group-2"]}]}
+  [64] find id:rule-4 -> {"ok":true,"count":1,"elements":[{"role":null,"label":"Rule 4 Higher resolution：Keep the higher-resolution copy of the same picture","value":null,"bounds":{"x":680.0,"y":52.0,"width":141.0,"height":29.5},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","rules-bar","rule-4"]}]}
+  [65] click role:treeitem label:"Scan settings" -> {"ok":true,"x":92.5,"y":62.0,"clicks":1}
+  [66] wait 300 -> {"ok":true}
+  [67] find id:opt-mft -> {"ok":true,"count":1,"elements":[{"role":null,"label":null,"value":null,"bounds":{"x":779.0,"y":866.0,"width":36.0,"height":20.0},"visible":false,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","setup-body","card-more","dupfind_app::components::card::Card","gpui_component::group_box::GroupBox","更多选项","dupfind_app::components::field_row::FieldRow","opt-row-3","opt-mft"]}]}
+  [68] find id:opt-similar -> {"ok":true,"count":1,"elements":[{"role":null,"label":null,"value":null,"bounds":{"x":779.0,"y":961.0,"width":36.0,"height":20.0},"visible":false,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","setup-body","card-more","dupfind_app::components::card::Card","gpui_component::group_box::GroupBox","更多选项","dupfind_app::components::field_row::FieldRow","opt-row-4","opt-similar"]}]}
+  [69] scroll id:opt-row-2 0 -300 pixels -> {"ok":true,"x":521.0,"y":712.25}
+  [70] wait 300 -> {"ok":true}
+  [71] click id:opt-similar -> {"ok":true,"x":797.0,"y":671.0,"clicks":1}
+  [72] wait 200 -> {"ok":true}
+  [73] find id:opt-similar -> {"ok":true,"count":1,"elements":[{"role":null,"label":null,"value":null,"bounds":{"x":779.0,"y":661.0,"width":36.0,"height":20.0},"visible":true,"focused":null,"disabled":null,"path":["view-4294967301","gpui_component::window_border::WindowBorder","window-backdrop","root","view-4294967297","view-4294967298","dupfind_app::components::page_shell::PageShell","setup-body","card-more","dupfind_app::components::card::Card","gpui_component::group_box::GroupBox","更多选项","dupfind_app::components::field_row::FieldRow","opt-row-4","opt-similar"]}]}
+  [74] quit -> {"ok":true}
+  PASS  所有命令成功（失败索引：）
+  PASS  只开一个窗口（1）
+  PASS  视口有效（1200x800）
+  PASS  执行条存在
+  PASS  执行条高 56（实际 56）
+  PASS  执行条宽度随页面列（实际 1014）
+  PASS  执行条可见
+  PASS  组数 = 3
+  PASS  默认保留 3
+  PASS  默认待删 3
+  PASS  点击「全部保留」
+  PASS  全部保留后保留 6
+  PASS  全部保留后待删 0
+  PASS  点击「撤销」
+  PASS  撤销后保留 3
+  PASS  保护区标签（Tag）在规则栏上
+  PASS  标签上就是目录路径（C:\Users\VivianPC\AppData\Local\Temp\dupfind-accept-9e9fb8ec\照片母本）
+  PASS  标签高度是 Tag 的（25）
+  PASS  标签里有 ×
+  PASS  点击标签上的 ×
+  PASS  点 × 后保护标签消失
+  PASS  保护区空了显示「未设置」
+  PASS  点击导航「扫描设置」
+  PASS  页头切到「扫描设置」
+  PASS  点击左下角齿轮
+  PASS  页头切到「设置」
+  PASS  外观有「跟随系统」
+  PASS  语言有「中文」
+== config.toml
+# 重影 · 本机配置
+#
+# [appearance] theme = "auto" 跟随系统 / "dark" 深色 / "light" 浅色
+# [language]   lang  = "zh" 中文 / "en" 英文
+# [protected]  dirs  = ["D:\\Photos"] 目录前缀匹配，命中即永不纳入待删
+#
+# 改完后重启生效；界面上的改动也会写回这里（重写时不保留文件里的注释）。
+# 删掉本文件即回到默认值：跟随系统 + 中文 + 无保护区。
+
+[appearance]
+theme = "light"
+
+[language]
+lang = "en"
+
+[protected]
+dirs = []
+
+  PASS  选浅色后 config.toml theme=light
+  PASS  切英文后 config.toml lang=en
+  PASS  切英文后页头变 Settings
+  PASS  切回结果页（英文导航）
+  PASS  结果页统计仍在（Groups 3）
+  PASS  点击规则芯片①
+  PASS  关掉①后仍每组留一份
+  PASS  按 J 切到下一组
+  PASS  X 把待删文件改为保留（Kept 4）
+  PASS  Ctrl+Z 撤销改判（Kept 3）
+  PASS  关掉「只比对图片」
+  PASS  配置改动后出现过期提示条
+  PASS  点击「还原配置」
+  PASS  还原后过期提示条消失
+  PASS  点击搜索框
+  PASS  搜索后非匹配组被隐藏
+  PASS  搜索后匹配组仍显示
+  PASS  规则链有第 5 条「像素更高」
+  PASS  第 5 条规则标签正确
+  PASS  设置页有「NTFS 直读枚举」开关
+  PASS  设置页有「同时找相似图片」开关
+  PASS  可以打开相似图开关
+  PASS  打开后开关仍在（没有触发重扫/崩溃）
+  PASS  进程正常退出（code 0）
+
+PASS  driver 验收全部通过

@@ -1,0 +1,67 @@
+
+
+card   item             proto    impl  diff judge
+----   ----             -----    ----  ---- -----
+面板   宽             1046.00 1046.00  0.00 PASS
+面板   左内边距         24.00   24.00  0.00 PASS
+面板   上内边距         24.00   24.00  0.00 PASS
+页头   块高             54.70   55.00  0.30 PASS
+页头   标题高           31.90   32.00  0.10 PASS
+页头   副标题高         18.80   19.00  0.20 PASS
+页头   按钮高           30.00   32.00  2.00 PASS
+页头   字号（标题）     22.00   22.00  0.00 PASS
+页头   字号（副标题）   13.00   13.00  0.00 PASS
+总进度 条高              6.00    6.00  0.00 PASS
+总进度 行高             31.90   32.00  0.10 PASS
+总进度 上间距           12.00   12.00 -0.00 PASS
+两栏   栏间距           16.00   16.00  0.00 PASS
+两栏   左栏宽          670.00  670.00  0.00 PASS
+两栏   右栏宽          360.00  360.00  0.00 PASS
+两栏   上间距           16.00   16.00 -0.00 PASS
+两栏   左栏卡间距       12.00   12.00 -0.00 PASS
+两栏   右栏卡间距       12.00   12.00  0.00 PASS
+阶段   卡高            347.60  348.00  0.40 PASS
+阶段   卡头高           43.80   44.00  0.20 PASS
+阶段   行高             70.90   71.00  0.10 PASS
+阶段   条高              3.00    3.00  0.00 PASS
+阶段   字号（阶段名）   13.00   13.00  0.00 PASS
+阶段   字号（计数）     12.00   12.00  0.00 PASS
+阶段   字号（细节）     11.00   11.00  0.00 PASS
+流水   卡高            309.80  310.00  0.20 PASS
+流水   头高             28.00   28.00  0.00 PASS
+流水   区高            236.00  236.00  0.00 PASS
+吞吐   字号（设备行）   12.00   12.00  0.00 PASS
+产出   字号（标签）     11.00   11.00  0.00 PASS
+产出   字号（数值）     15.00   15.00  0.00 PASS
+底栏   上间距           16.00   16.00  0.00 PASS
+底栏   高               43.40   43.50  0.10 PASS
+底栏   左内边距         17.00   17.00  0.00 PASS
+底栏   字号             12.00   12.00  0.00 PASS
+
+
+== 结构拆解（定位块高差异用，不参与判定）
+
+item              proto   impl
+----              -----   ----
+视图高              800 882.50
+面板左边界          210 210.00
+阶段卡高         347.59 348.00
+阶段卡身左内边距     17  17.00
+吞吐卡高         171.56 172.00
+吞吐说明行 y     146.62 147.00
+吞吐采样区 y     112.62 113.00
+产出卡高         153.22 153.00
+事件卡高          65.84  82.00
+右栏底边         567.25 584.00
+
+
+
+== 叠图（原型 50% 压在实现上，错位处出重影）
+  E:\Project\rust-dup-files\design\shots\accept\progress-top-overlay.png
+  E:\Project\rust-dup-files\design\shots\accept\progress-total-overlay.png
+  E:\Project\rust-dup-files\design\shots\accept\progress-main-overlay.png
+  E:\Project\rust-dup-files\design\shots\accept\progress-side-overlay.png
+== 原型截图 C:\Users\VivianPC\AppData\Local\Temp\dupfind-visual-f6cfefa5\prototype.png
+== 实现截图 C:\Users\VivianPC\AppData\Local\Temp\dupfind-visual-f6cfefa5\impl.png（scale=2）
+
+PASS  扫描进度页 几何全部在 2 px 以内

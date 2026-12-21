@@ -1,0 +1,72 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.59s
+     Running unittests src\main.rs (target\debug\build\dupfind-app/9dddf044c7e9846c\out\dupfind_app-9dddf044c7e9846c.exe)
+
+running 14 tests
+test state::tests::pixels_rule_lets_unknown_lose_but_ties_with_unknown ... ok
+test state::tests::pixels_rule_prefers_higher_resolution ... ok
+test state::tests::rule_chain_is_ordered_marker_before_pixels ... ok
+test ops::tests::empty_file_or_missing_log_has_no_record ... ok
+test similar::tests::stops_early_when_cancelled ... ok
+test ops::tests::clear_empties_the_log ... ok
+test prefs::tests::hash_and_quote_in_paths_are_kept ... ok
+test prefs::tests::unknown_sections_survive_save ... ok
+test ops::tests::appends_one_json_line_per_batch ... ok
+test prefs::tests::dirs_are_written_once_sorted_and_deduped ... ok
+test ops::tests::broken_lines_are_skipped ... ok
+test similar::tests::decodes_and_clusters_near_images ... ok
+test prefs::tests::writes_and_reads_back_all_three_sections ... ok
+test thumbs::tests::makes_and_reuses_thumb ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running unittests src\main.rs (target\debug\build\dupfind-cli/1a040742f739bd1f\out\dupfind-1a040742f739bd1f.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\build\dupfind-core/d5f7085e9fb0c8ac\out\dupfind_core-d5f7085e9fb0c8ac.exe)
+
+running 18 tests
+test device::tests::slow_media_uses_smaller_prefix_and_less_concurrency ... ok
+test naming::tests::plain_name_wins_over_copies ... ok
+test naming::tests::copy_marker_beats_short_name ... ok
+test naming::tests::marker_detection ... ok
+test naming::tests::shorter_wins_when_both_clean ... ok
+test device::tests::plan_uses_smallest_prefix_window ... ok
+test similar::tests::bk_tree_finds_neighbours_only ... ok
+test similar::tests::cluster_groups_near_and_skips_identical ... ok
+test similar::tests::cluster_keeps_far_images_apart ... ok
+test similar::tests::flipped_gradient_has_far_hash ... ok
+test volume::tests::maps_mft_paths_back_to_win32 ... ok
+test similar::tests::identical_grids_hash_equal ... ok
+test similar::tests::one_pixel_flip_touches_one_bit ... ok
+test hash::tests::short_file_prefix_equals_full ... ok
+test volume::tests::derives_volume_from_drive_root ... ok
+test volume::tests::filters_to_scan_root ... ok
+test index::tests::roundtrip ... ok
+test hash::tests::prefix_is_deterministic_and_capped ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\duplicates.rs (target\debug\build\dupfind-core/5795e4b42e0ac836\out\duplicates-5795e4b42e0ac836.exe)
+
+running 9 tests
+test respects_min_size ... ok
+test short_files_are_exact_without_full_pass ... ok
+test partitions_two_roots_and_reports_devices ... ok
+test mft_enumeration_matches_walk_or_falls_back ... ok
+test merges_across_directories_and_prefers_shallow ... ok
+test images_only_skips_non_images ... ok
+test index_hits_report_saved_bytes ... ok
+test prefix_collision_only_survives_in_sample_mode ... ok
+test finds_exact_duplicates ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+   Doc-tests dupfind_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
