@@ -43,6 +43,15 @@ fn key(path: &Path, size: u64, mtime: Option<std::time::SystemTime>) -> String {
     h.finalize().to_hex().to_string()
 }
 
+/// 只读文件头拿原始宽高（不解码像素）。
+///
+/// 规则「像素更高」与预览用它：一张 4000×3000 的 JPEG 解码要几十毫秒，
+/// 而尺寸在头部就有，几千张也只是一次次小读。
+pub fn dimensions(path: &Path) -> Option<(u32, u32)> {
+    let reader = image::ImageReader::open(path).ok()?.with_guessed_format().ok()?;
+    reader.into_dimensions().ok()
+}
+
 /// 缩略图的落点（不保证已存在）。
 pub fn thumb_path(path: &Path, size: u64, mtime: Option<std::time::SystemTime>) -> PathBuf {
     thumb_dir().join(format!("{}.jpg", key(path, size, mtime)))

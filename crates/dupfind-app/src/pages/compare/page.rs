@@ -1,11 +1,18 @@
-//! compare 页。布局几何统一来自 `ui::layout::Layout`，这里只写内容。
+//! 对比页：同一组里两张图并排或拖动分割看细节。
 
-use super::*;
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+
+use crate::app::*;
+use crate::i18n::t as tr;
+use crate::state::*;
 
 impl AppState {
     pub(crate) fn render_compare(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let t = tokens(cx);
-        let Some(cmp) = self.compare else {
+        let Some(cmp) = self.cmp.current else {
             return div().into_any_element();
         };
         let Some(g) = self.selected_group() else {
