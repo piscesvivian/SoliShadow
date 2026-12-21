@@ -10,3 +10,8 @@ description = "枚举 / 分组 / 前缀与全量校验的查重内核（不含 U
 blake3.workspace = true
 rayon.workspace = true
 walkdir.workspace = true
+
+# NTFS 直读：活卷上的 $MFT 扫描、硬链接、USN 日志都交给成熟实现，
+# 不再手写 kernel32 FFI（评估见 src/volume.rs 模块注释）。
+[target.'cfg(windows)'.dependencies]
+ntfs-reader = "0.6"

@@ -27,8 +27,10 @@ fn usage() {
     eprintln!();
     eprintln!("选项:");
     eprintln!("  --min-size <大小>      最小文件，支持 64k / 1m / 1024（默认 64k）");
-    eprintln!("  --confirm <级别>       sample | full | byte（默认 full）");
+    eprintln!("  --confirm <级别>       sample | full | byte（默认 sample，与桌面端一致）");
     eprintln!("  --follow               跟随符号链接");
+    eprintln!("  --images-only          只比对图片（跳过视频、文档与压缩包）");
+    eprintln!("  --no-mft               不用 NTFS 直读枚举（强制目录遍历）");
     eprintln!("  --csv <文件>           导出逐文件结果");
     eprintln!("  --top <N>              终端只列前 N 组（默认 20，0 = 全部）");
     eprintln!("  --index <文件>         启用哈希索引缓存（默认关闭）");
@@ -43,7 +45,12 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
     }
 
     let mut roots: Vec<PathBuf> = Vec::new();
-    let mut cfg = ScanConfig::default();
+    // CLI 默认采样：与桌面端一致，先把"只读前缀"的结论交出来；
+    // 需要逐字节相同时显式传 --confirm full / byte。
+    let mut cfg = ScanConfig {
+        confirm: Confirm::Sample,
+        ..ScanConfig::default()
+    };
     let mut csv: Option<PathBuf> = None;
     let mut top: usize = 20;
     let mut verbose = false;
@@ -64,6 +71,8 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
                 };
             }
             "--follow" => cfg.follow_links = true,
+            "--images-only" => cfg.images_only = true,
+            "--no-mft" => cfg.use_mft = false,
             "--csv" => csv = Some(PathBuf::from(it.next().ok_or("--csv 缺少值")?)),
             "--top" => {
                 top = it
@@ -107,8 +116,10 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
     println!("  重复组          {}", st.groups);
     println!("  可释放          {}", human(st.wasted_bytes));
     println!("  扫描文件        {}", st.files_seen);
+    println!("  枚举方式        {}", st.enum_method.label());
     println!("  参与比对        {}", st.candidates);
     println!("  跳过（小于阈值）{}", st.skipped_small);
+    println!("  跳过（非图片）  {}", st.skipped_nonimage);
     println!("  读取失败        {}", st.read_errors);
     println!(
         "  读取量          前缀 {} / 全量 {}（合计 {}）",

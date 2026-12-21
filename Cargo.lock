@@ -1573,6 +1573,9 @@ dependencies = [
  "gpui-kit",
  "image",
  "rfd",
+ "serde",
+ "serde_json",
+ "toml 0.8.23",
  "trash",
 ]
 
@@ -1588,6 +1591,7 @@ name = "dupfind-core"
 version = "0.1.0"
 dependencies = [
  "blake3",
+ "ntfs-reader",
  "rayon",
  "walkdir",
 ]
@@ -4628,6 +4632,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c3b335231dfd352ffb0f8017f3b6027a4917f7df785ea2143d8af2adc66980ae"
 dependencies = [
  "winapi",
+]
+
+[[package]]
+name = "ntfs-reader"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fb34a1cf0c0b3156733287e619769b4c82a03a53497594217ab66cc68d483404"
+dependencies = [
+ "thiserror 2.0.21",
+ "time",
+ "tracing",
+ "windows 0.62.2",
 ]
 
 [[package]]

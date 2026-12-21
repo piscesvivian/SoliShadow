@@ -18,11 +18,20 @@ pub const PREFIX_LEN: usize = 64 * 1024;
 /// 顺序读用的缓冲，取 256 KiB：SSD 上能把 syscall 摊薄，又不至于抢太多页缓存。
 const READ_BUF: usize = 256 * 1024;
 
-/// 读前缀（不足 `PREFIX_LEN` 时读全文），返回哈希与实际读取字节数。
+/// 读前缀（不足 `len` 时读全文），返回哈希与实际读取字节数。
 pub fn prefix_hash(path: &Path) -> io::Result<(blake3::Hash, u64)> {
+    prefix_hash_len(path, PREFIX_LEN)
+}
+
+/// 指定窗口长度的前缀哈希。
+///
+/// 慢盘（USB / 网络盘）上整轮窗口会缩到 32 KiB：一次 open + read 的固定成本
+/// 高，少读一半比多读一半更划算。窗口必须是**整轮统一**的，否则同大小桶里
+/// 不同长度的前缀哈希没法比较（见 [`crate::device`] 的说明）。
+pub fn prefix_hash_len(path: &Path, len: usize) -> io::Result<(blake3::Hash, u64)> {
     let file = File::open(path)?;
     let mut reader = BufReader::with_capacity(READ_BUF, file);
-    let mut buf = vec![0u8; PREFIX_LEN];
+    let mut buf = vec![0u8; len.max(1)];
     let n = read_full(&mut reader, &mut buf)?;
     let mut hasher = blake3::Hasher::new();
     hasher.update(&buf[..n]);

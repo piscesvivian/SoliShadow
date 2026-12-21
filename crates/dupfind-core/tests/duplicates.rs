@@ -4,7 +4,7 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use dupfind_core::{Confirm, ScanConfig, Silent, scan};
+use dupfind_core::{Confirm, EnumMethod, ScanConfig, Silent, scan};
 
 fn scratch(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("dupfind-test-{tag}"));
@@ -133,6 +133,118 @@ fn short_files_are_exact_without_full_pass() {
     );
     assert_eq!(r.groups.len(), 1);
     assert_eq!(r.stats.full_bytes, 0, "短文件不该再读一遍全量");
+}
+
+/// 「只比对图片」在枚举阶段就过滤掉非图片，并单独记账（结果页的空态诊断要用）。
+#[test]
+fn images_only_skips_non_images() {
+    let dir = scratch("images-only");
+    let a = big(128 * 1024, 0x42);
+    write(&dir, "a.jpg", &a);
+    write(&dir, "a (1).jpg", &a);
+    write(&dir, "notes.txt", &a);
+    write(&dir, "notes (1).txt", &a);
+
+    let r = scan(
+        &[dir],
+        &ScanConfig {
+            images_only: true,
+            ..Default::default()
+        },
+        &Silent,
+    );
+    assert_eq!(r.groups.len(), 1, "只有 jpg 参与比对");
+    assert_eq!(r.stats.skipped_nonimage, 2);
+}
+
+/// 第二次带索引扫描：全量阶段命中缓存，不读盘，并把省下的字节记进统计。
+#[test]
+fn index_hits_report_saved_bytes() {
+    let dir = scratch("index-saved");
+    let a = big(128 * 1024, 0x31);
+    write(&dir, "a.bin", &a);
+    write(&dir, "b.bin", &a);
+
+    let cache_path = dir.join("index.bin");
+    let cfg = ScanConfig {
+        min_size: 1024,
+        cache: Some(dupfind_core::index::shared(&cache_path)),
+        ..Default::default()
+    };
+    let first = scan(std::slice::from_ref(&dir), &cfg, &Silent);
+    assert_eq!(first.groups.len(), 1);
+    if let Some(c) = &cfg.cache {
+        c.lock().unwrap().save().unwrap();
+    }
+
+    let second = scan(&[dir], &cfg, &Silent);
+    assert_eq!(second.groups.len(), 1);
+    assert_eq!(second.stats.cache_hits, 2);
+    assert_eq!(second.stats.cache_bytes, 2 * 128 * 1024);
+    assert_eq!(second.stats.full_bytes, 0, "命中缓存就不该再读全量");
+}
+
+/// NTFS 直读：拿得到卷句柄时枚举结果必须与目录遍历一致；
+/// 拿不到（非管理员 / 非 NTFS）时返回 None，由 scan 自动回退，结果不受影响。
+#[test]
+fn mft_enumeration_matches_walk_or_falls_back() {
+    let dir = scratch("mft");
+    let a = big(128 * 1024, 0x5A);
+    write(&dir, "a.jpg", &a);
+    write(&dir, "b.jpg", &a);
+    write(&dir, "c.jpg", &big(128 * 1024, 0x11));
+
+    let direct = dupfind_core::volume::enumerate_mft(&dir, 1024, false, false, &Silent);
+    match &direct {
+        None => eprintln!("MFT 直读不可用（通常是缺少管理员权限），已回退目录遍历"),
+        Some(e) => {
+            assert_eq!(e.method, EnumMethod::Mft);
+            assert_eq!(e.files_seen, 3, "三个文件都应被 MFT 枚举到");
+            assert_eq!(
+                e.buckets.get(&(128 * 1024)).map(|v| v.len()),
+                Some(3),
+                "同尺寸文件要落进同一个桶"
+            );
+        }
+    }
+
+    // 不论走哪条路，scan 都要给出同一份结论。
+    let r = scan(&[dir], &ScanConfig { min_size: 1024, ..Default::default() }, &Silent);
+    assert_eq!(r.groups.len(), 1);
+    assert_eq!(r.groups[0].files.len(), 2);
+    if direct.is_some() {
+        assert_eq!(r.stats.enum_method, EnumMethod::Mft);
+    }
+}
+
+/// 两个扫描位置（同一块盘）：分设备队列不能把跨位置的重复拆散，
+/// 设备统计要按位置分开记账（设计文档 §8.5）。
+#[test]
+fn partitions_two_roots_and_reports_devices() {
+    let a = scratch("roots-a");
+    let b = scratch("roots-b");
+    let bytes = big(128 * 1024, 0x99);
+    write(&a, "x.jpg", &bytes);
+    write(&b, "y.jpg", &bytes);
+
+    let r = scan(
+        &[a, b],
+        &ScanConfig {
+            min_size: 1024,
+            ..Default::default()
+        },
+        &Silent,
+    );
+    assert_eq!(r.groups.len(), 1, "跨位置的同内容文件必须归到一组");
+    assert_eq!(r.groups[0].files.len(), 2);
+    assert_eq!(r.devices.len(), 2, "每个位置一条设备统计");
+    for d in &r.devices {
+        assert_eq!(d.files, 1, "每个位置一个文件");
+        assert!(d.read > 0, "读取字节应按位置记账");
+        assert!(d.concurrency >= 1);
+    }
+    let total_read: u64 = r.devices.iter().map(|d| d.read).sum();
+    assert_eq!(total_read, r.stats.prefix_bytes + r.stats.full_bytes);
 }
 
 /// 三个副本、跨两个目录：必须归到一组，且组内第一项来自更浅的目录。
