@@ -91,11 +91,14 @@ jobs:
           if (-not (Test-Path $exe)) { throw "缺 $exe" }
 
           # 单文件版：带参数走 CLI。`scan` 缺路径应该打用法并返回 2。
-          $out = & $exe scan 2>&1
+          # 必须经 cmd 调用：PowerShell 对 GUI 子系统的程序不等待、也拿不到退出码。
+          $log = Join-Path $env:RUNNER_TEMP 'smoke.txt'
+          cmd.exe /c "`"$exe`" scan > `"$log`" 2>&1"
           $code = $LASTEXITCODE
           $global:LASTEXITCODE = 0
           if ($code -ne 2) { throw "scan 缺路径应返回 2，实际 $code" }
-          if (($out -join "`n") -notmatch '用法') { throw "没打印用法：$($out -join ' / ')" }
+          $text = Get-Content $log -Raw
+          if ($text -notmatch '用法') { throw "没打印用法：$text" }
 
           # 不带参数会开窗，CI 里不跑；只核对图标资源在。
           Add-Type -AssemblyName System.Drawing
