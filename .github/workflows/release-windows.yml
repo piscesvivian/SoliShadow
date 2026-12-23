@@ -1,11 +1,15 @@
 name: release-windows
 
-# 只做 Windows x64 一个目标：CI 跑在 windows-latest（Windows Server 2025 x64），
+# 只做 Windows x64 一个目标：CI 跑在 windows-latest（当前是 Windows Server 2025 x64），
 # 产出的二进制在 Windows 11 x64 上直接可跑。ARM64 / Linux / macOS 暂不出包。
 #
 # 触发：
 #   - push 形如 v0.1.0 的 tag        → 构建 + 发布 Release（附件为 zip）
 #   - 手动 workflow_dispatch         → 只构建，产物留在 Actions 的 artifact 里
+#
+# 注意：本仓库是 SHA-256 对象格式（GitHub 的 public preview），actions/checkout 会按
+# 64 位提交号去 fetch，服务端回 "couldn't find remote ref <64 位 oid>" 而失败；所以这里
+# 不用 checkout，改成按 ref 名浅克隆——克隆走 git 自己的协商，能正常识别对象格式。
 
 on:
   push:
@@ -26,7 +30,18 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - uses: actions/checkout@v4
+      - name: 取源码（不走 actions/checkout，见文件头说明）
+        shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $url = "https://x-access-token:$TOKEN@github.com/$REPO.git"
+          git clone --depth 1 --branch $env:REF_NAME $url .
+          if ($LASTEXITCODE -ne 0) { throw "clone 失败（$env:REF_NAME）" }
+          "对象格式：" + (git rev-parse --show-object-format)
+          "HEAD：" + (git rev-parse --short HEAD)
 
       - name: 安装 Rust
         uses: dtolnay/rust-toolchain@master
