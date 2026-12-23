@@ -1,4 +1,11 @@
 //! solune 桌面端入口。界面在 [`app`]（根视图）与 [`pages`]（各页），状态在 [`state`]。
+//!
+//! 发行版是 GUI 子系统：双击不弹控制台。debug 与 driver 构建保留控制台，
+//! 调试日志与自动化管道的输出都还看得见。
+#![cfg_attr(
+    all(not(debug_assertions), not(feature = "driver")),
+    windows_subsystem = "windows"
+)]
 
 mod app;
 mod brand;
