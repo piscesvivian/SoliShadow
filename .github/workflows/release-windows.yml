@@ -37,7 +37,8 @@ jobs:
           REPO: ${{ github.repository }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $url = "https://x-access-token:$TOKEN@github.com/$REPO.git"
+          # PowerShell 里 "$REPO.git" 会被当成属性访问，必须写 ${REPO}
+          $url = "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
           git clone --depth 1 --branch $env:REF_NAME $url .
           if ($LASTEXITCODE -ne 0) { throw "clone 失败（$env:REF_NAME）" }
           "对象格式：" + (git rev-parse --show-object-format)
