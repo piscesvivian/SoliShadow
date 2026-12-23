@@ -6,7 +6,7 @@
 # 用法：pwsh tools\shots.ps1            （图片落到 docs\screenshots\）
 #       pwsh tools\shots.ps1 -Width 1600
 param(
-    [string]$Exe = "target\debug\solune-app.exe",
+    [string]$Exe = "target\debug\solune.exe",
     [string]$OutDir = "docs\screenshots",
     [string]$Size = "1920x1080",
     [int]$Width = 1920

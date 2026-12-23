@@ -13,15 +13,11 @@
 
 ## 用法
 
-### 桌面端
+发行版只有一个文件 `solune-x86_64-0.1.0.exe`：**双击 = 图形界面，带参数 = 命令行**。
 
-```
-cargo run -p solune-app
-```
+### 图形界面
 
-或解压 `dist\solune-0.1.0-win64.zip`，直接跑里面的 `solune-app.exe`。
-
-四步走完一次清理：
+双击 `solune-x86_64-0.1.0.exe`（开发时 `cargo run -p solune-app`）。四步走完一次清理：
 
 1. **扫描设置**：拖入或选择要扫的目录，可加多个位置；位置行右侧的锁形按钮＝把该目录设成保护区（命中永不计入待删）。选最小文件与确认级别，右侧「预计开销」给出候选数与预估耗时。
 2. **扫描进度**：四段台账（枚举 / 前缀 / 全量 / 复核）各有自己的分母，随时可暂停、可「停止并查看已有结果」。
@@ -32,11 +28,14 @@ cargo run -p solune-app
 
 ### 命令行
 
+同一个 exe，加参数就是命令行（在 PowerShell 里用 `.\` 前缀）：
+
 ```powershell
-cargo run --release -p solune-cli -- scan D:\Photos --min-size 64k --csv dups.csv
+.\solune-x86_64-0.1.0.exe scan D:\Photos --min-size 64k --csv dups.csv
 ```
 
-只认子命令（`scan`），没有 `--help` / `--version`。
+只认子命令（`scan`），没有 `--help` / `--version`；参数不对会打印用法并以退出码 2 结束。
+开发时等价写法是 `cargo run --release -p solune-app -- scan ...`。
 
 ```
 --min-size 0|8k|64k|1m|10m  最小文件（默认 64k）

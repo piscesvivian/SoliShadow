@@ -4,10 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "solune 桌面端（GPUI Kit）"
+description = "solune 桌面端（GPUI Kit），同时承载命令行入口"
 
+# 单文件发行版：整个应用只有一个 solune.exe。
+# 不带参数 = 图形界面；带子命令（如 scan）或选项 = 走 solune-cli 的逻辑。
 [[bin]]
-name = "solune-app"
+name = "solune"
 path = "src/main.rs"
 
 [features]
@@ -19,6 +21,7 @@ embed-resource = "3"
 [dependencies]
 blake3.workspace = true
 solune-core.workspace = true
+solune-cli.workspace = true
 gpui-kit.workspace = true
 image = { version = "0.25.9", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "tiff"] }
 rfd = "0.17.2"

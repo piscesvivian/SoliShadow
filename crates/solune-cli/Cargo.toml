@@ -4,11 +4,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "solune 命令行：先让内核能端到端跑通"
+description = "solune 的命令行（库形式，由 solune.exe 带参数时调用）"
 
-[[bin]]
-name = "solune"
-path = "src/main.rs"
+# 不再单独出二进制：单文件发行版只有 solune.exe 一个，带子命令参数时走这里的 main_entry。
+[lib]
+name = "solune_cli"
+path = "src/lib.rs"
 
 [dependencies]
 solune-core.workspace = true

@@ -10,7 +10,7 @@
 #   pwsh tools\accept.ps1 -NoBuild            # 复用已有 debug 二进制
 #   pwsh tools\accept.ps1 -Keep               # 保留临时目录（demo 文件、prefs、索引）
 param(
-    [string]$Exe = "target\debug\solune-app.exe",
+    [string]$Exe = "target\debug\solune.exe",
     [switch]$NoBuild,
     [switch]$Keep
 )

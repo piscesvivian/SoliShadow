@@ -18,6 +18,7 @@ rayon = "1"
 walkdir = "2"
 gpui-kit = "1"
 solune-core = { path = "crates/solune-core" }
+solune-cli = { path = "crates/solune-cli" }
 solune-index = { path = "crates/solune-index" }
 rusqlite = { version = "0.37", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }

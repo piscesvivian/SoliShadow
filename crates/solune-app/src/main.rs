@@ -121,6 +121,14 @@ impl Render for Shell {
 }
 
 fn main() {
+    // 单文件发行版：带参数就是命令行，双击（无参数）才是界面。
+    // 这样发布只有一个 solune.exe，不用再配第二个可执行文件。
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if !args.is_empty() {
+        attach_parent_console();
+        std::process::exit(solune_cli::main_entry(&args));
+    }
+
     gpui_kit::application()
         // `Assets` 只嵌入组件库默认用到的那一批（default-icons.txt），
         // 锁形开关用的 lock / lock-open 在完整目录里，不在默认包里：
@@ -207,3 +215,66 @@ fn main() {
             .detach_and_log_err(cx);
         });
 }
+
+/// 发行版是 GUI 子系统（双击不弹黑框），进程默认没有控制台。
+/// 从 cmd / PowerShell 里带参数调用时，把自己挂到父进程的控制台上——
+/// 否则 CLI 的 println! / eprintln! 会直接消失，用户只看到"什么都没发生"。
+#[cfg(windows)]
+fn attach_parent_console() {
+    use std::ffi::c_void;
+
+    // 这些常量来自 Win32 头文件；-11 / -12 用 u32 表示（STD_OUTPUT_HANDLE / STD_ERROR_HANDLE）。
+    const ATTACH_PARENT_PROCESS: u32 = 0xFFFF_FFFF;
+    const GENERIC_READ: u32 = 0x8000_0000;
+    const GENERIC_WRITE: u32 = 0x4000_0000;
+    const FILE_SHARE_READ: u32 = 0x0000_0001;
+    const FILE_SHARE_WRITE: u32 = 0x0000_0002;
+    const OPEN_EXISTING: u32 = 3;
+    const STD_OUTPUT_HANDLE: u32 = 0xFFFF_FFF5;
+    const STD_ERROR_HANDLE: u32 = 0xFFFF_FFF4;
+
+    unsafe extern "system" {
+        fn AttachConsole(process_id: u32) -> i32;
+        fn GetStdHandle(std_handle: u32) -> isize;
+        fn CreateFileW(
+            file_name: *const u16,
+            desired_access: u32,
+            share_mode: u32,
+            security_attributes: *const c_void,
+            creation_disposition: u32,
+            flags_and_attributes: u32,
+            template_file: isize,
+        ) -> isize;
+        fn SetStdHandle(std_handle: u32, handle: isize) -> i32;
+    }
+
+    unsafe {
+        // 从 cmd / PowerShell 里启动时，父进程的标准句柄本来就继承过来了（重定向到管道也算），
+        // 这时什么都别做：一旦改成直接写 CONOUT$，管道和 > 重定向就收不到输出了。
+        let inherited = GetStdHandle(STD_OUTPUT_HANDLE);
+        if inherited != 0 && inherited != -1 {
+            return;
+        }
+        // 只有在完全没有 stdout（例如从某些启动器拉起）时才挂到父控制台。
+        let _ = AttachConsole(ATTACH_PARENT_PROCESS);
+        let name: Vec<u16> = "CONOUT$\0".encode_utf16().collect();
+        for which in [STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
+            let handle = CreateFileW(
+                name.as_ptr(),
+                GENERIC_READ | GENERIC_WRITE,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                std::ptr::null(),
+                OPEN_EXISTING,
+                0,
+                0,
+            );
+            // CreateFileW 失败返回 -1（INVALID_HANDLE_VALUE），此时保留原句柄。
+            if handle != -1 {
+                SetStdHandle(which, handle);
+            }
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn attach_parent_console() {}

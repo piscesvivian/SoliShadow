@@ -412,8 +412,8 @@ crates/solune-core     查重内核（不认识 UI，也不认识"删除"）
   similar.rs           相似图指纹（dHash）、汉明距离、BK-tree 领队聚类
   index.rs             DUPIDX 索引读写
 crates/solune-index    SQLite 索引缓存（files 表 + 四个索引）
-crates/solune-cli      solune 命令行，先让流水端到端可见
-crates/solune-app      GPUI 桌面端（设置 / 进度 / 结果 / 缓存 / 相似 / 对比）
+crates/solune-cli      命令行的库（`main_entry`）：只出逻辑，不单独出二进制
+crates/solune-app      GPUI 桌面端（设置 / 进度 / 结果 / 缓存 / 相似 / 对比），产出唯一可执行文件 solune.exe
   app.rs, app/*        外壳、导航、页头、规则栏、执行条、标题栏、对话框、右键菜单
   pages/*              setup / progress / results / cache / settings / sim / compare，一页一目录
   components/*         card、field_row、segmented、status_tag、file_card、group_row 等共用件
@@ -833,7 +833,7 @@ prefix_hash(32B, 覆盖字节数) | full_hash(32B, 算法版本) | extent_finger
 
 界面按本文与 `design/prototype.html` 实现，下面这些是实现阶段才定下来、原型里没有的事实，按界面单元归档。
 
-**启动**：`cargo run -p solune-app`。
+**启动**：`cargo run -p solune-app`。发行版只有一个 `solune.exe`：不带参数 = 界面，带 `scan ...` 等参数 = 命令行（进程是 GUI 子系统，从终端调用时沿用父进程继承来的 stdout，不额外挂控制台）。
 
 **几何锚点**（与 §4 的尺寸约束配套）：左侧导航 56 px（带完成与过期标记）、页头 104 px、结果页工具条（图片/文件页签、搜索、撤销/重做、重新扫描）、规则栏 43 px、三栏结果页（组列表 / 组内卡片 / 预览，窗口 ≥1240 DIP 时出现预览）、底部执行条 56 px（统计块 + 固定改判槽位 + 撤销/重做/全部保留/移入回收站）。
 

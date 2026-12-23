@@ -1,22 +1,26 @@
-//! solune CLI —— M1 的目标只有一个：让 T1–T4 流水在真实磁盘上端到端跑通，
-//! 并且能导出结果给任何工具看。GUI 是下一层的事。
+//! solune 的命令行。单文件发行版里它由 `solune.exe` 在带参数启动时调用
+//! （见 `crates/solune-app/src/main.rs` 的分派），也可以单独 `cargo run -p solune-cli`。
+//!
+//! 目标只有一个：让 T1–T4 流水在真实磁盘上端到端跑通，并且能导出结果给任何工具看。
 
 use std::path::PathBuf;
-use std::process::ExitCode;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 use solune_core::{Confirm, FileKind, ProgressSink, ScanConfig, Stage, scan};
 
-fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    match run(&args) {
+/// CLI 入口：返回进程退出码（0 正常，2 参数/子命令错误）。
+///
+/// 不接受 `--help` / `--version` —— 无参数时的用法说明由 `solune.exe` 自己打印，
+/// 这里的 `args` 一定非空。
+pub fn main_entry(args: &[String]) -> i32 {
+    match run(args) {
         Ok(code) => code,
         Err(msg) => {
             eprintln!("solune: {msg}");
             eprintln!();
             usage();
-            ExitCode::from(2)
+            2
         }
     }
 }
@@ -38,7 +42,7 @@ fn usage() {
     eprintln!("  --verbose              打印文件流水");
 }
 
-fn run(args: &[String]) -> Result<ExitCode, String> {
+fn run(args: &[String]) -> Result<i32, String> {
     let mut it = args.iter();
     let cmd = it.next().ok_or("缺少子命令")?;
     if cmd != "scan" {
@@ -218,7 +222,7 @@ fn run(args: &[String]) -> Result<ExitCode, String> {
         println!("  已导出 {}", path.display());
     }
 
-    Ok(ExitCode::SUCCESS)
+    Ok(0)
 }
 
 fn write_csv(path: &PathBuf, report: &solune_core::ScanReport) -> std::io::Result<()> {

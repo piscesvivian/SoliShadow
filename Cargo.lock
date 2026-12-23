@@ -6900,6 +6900,7 @@ dependencies = [
  "rfd",
  "serde",
  "serde_json",
+ "solune-cli",
  "solune-core",
  "toml 0.8.23",
  "trash",
