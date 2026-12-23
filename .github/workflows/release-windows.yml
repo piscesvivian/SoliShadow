@@ -89,12 +89,18 @@ jobs:
         run: |
           $exe = "dist/solune-${{ steps.ver.outputs.version }}-win64/solune.exe"
           if (-not (Test-Path $exe)) { throw "缺 $exe" }
-          & $exe
-          if ($LASTEXITCODE -ne 2) { throw "无参数应返回 2（打印用法），实际 $LASTEXITCODE" }
+
+          & $exe *> $null
+          $code = $LASTEXITCODE
+          # pwsh 会把 LASTEXITCODE 带成步骤退出码，先清掉再断言
+          $global:LASTEXITCODE = 0
+          if ($code -ne 2) { throw "无参数应返回 2（打印用法），实际 $code" }
+
           Add-Type -AssemblyName System.Drawing
           $ico = [System.Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path $exe))
           if ($null -eq $ico -or $ico.Width -lt 16) { throw 'exe 里没取到图标资源' }
-          "exe 图标：$($ico.Width)x$($ico.Height)"
+          $global:LASTEXITCODE = 0
+          "CLI 用法退出码：$code；exe 图标：$($ico.Width)x$($ico.Height)"
 
       - name: 上传 artifact
         uses: actions/upload-artifact@v4
