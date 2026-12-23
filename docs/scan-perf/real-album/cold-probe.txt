@@ -1,0 +1,14 @@
+目录文件 35207，抽样 160 个（每 220 个取 1）
+介质识别（产品口径）：
+G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片 → USB（并发 4 · 前缀 16 KiB）
+  卷根                 G:\
+  DriveType          3 FIXED
+  BusType            7 usb
+  RemovableMedia     0
+  IncursSeekPenalty  IOCTL 不支持
+冷读第 1 遍（NO_BUFFERING 8192 B/文件，单线程）：
+files=160 failed=0 bytes=1302766 total_s=1.97 mean_ms=12.32 median_ms=12.32 p95_ms=19.74 file/s=81.2
+冷读第 2 遍（NO_BUFFERING 8192 B/文件，单线程）：
+files=160 failed=0 bytes=1302766 total_s=1.91 mean_ms=11.91 median_ms=11.83 p95_ms=19.27 file/s=83.9
+冷读第 3 遍（NO_BUFFERING 8192 B/文件，单线程）：
+files=160 failed=0 bytes=1302766 total_s=1.92 mean_ms=11.99 median_ms=11.92 p95_ms=19.40 file/s=83.4

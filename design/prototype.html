@@ -845,6 +845,7 @@ input{font-family:inherit; font-size:inherit;}
                   <label>最小文件</label>
                   <div class="seg" id="minsize-seg">
                     <button data-min="0">0 KB</button>
+                    <button data-min="8192">8 KB</button>
                     <button data-min="65536" class="on">64 KB</button>
                     <button data-min="1048576">1 MB</button>
                     <button data-min="10485760">10 MB</button>
@@ -858,9 +859,18 @@ input{font-family:inherit; font-size:inherit;}
                     <button data-conf="byte">逐字节</button>
                   </div>
                 </div>
+                <div class="field full">
+                  <label>采样窗口</label>
+                  <div class="seg" id="window-seg">
+                    <button data-window="8192" class="on">8 KB</button>
+                    <button data-window="16384">16 KB</button>
+                    <button data-window="32768">32 KB</button>
+                    <button data-window="65536">64 KB</button>
+                  </div>
+                </div>
               </div>
               <div class="faint" style="font-size:var(--fs-xs); margin-top:var(--sp-3); line-height:1.55">
-                前缀长度与读取位置由引擎按格式和介质决定（图片 64 KB，跳过 EXIF 头），不开放手调 —— 调它只会让结果更难解释。你能选的只有"读到什么程度"。
+                采样窗口只决定前缀读多少：8 KB 读盘最少，同尺寸大文件更容易在前缀上撞车；这些假候选会被全量确认逐份读掉。窗口越大判别力越强，但也读得越多。
               </div>
               <div style="margin-top:var(--sp-4)">
                 <div class="switch-row"><div><div>只比对图片</div><div class="faint" style="font-size:var(--fs-sm)">跳过视频、文档与压缩包，扫描更快</div></div><div class="switch on" data-switch data-affects="result" data-kind="images"></div></div>
@@ -877,12 +887,12 @@ input{font-family:inherit; font-size:inherit;}
             <div class="card-body">
               <div class="est">
                 <div class="est-row"><span class="est-label">候选文件</span><span class="est-value num">约 173,204</span></div>
-                <div class="est-row"><span class="est-label">前缀读取</span><span class="est-value num">10.6 GB</span></div>
-                <div class="est-row" id="est-full"><span class="est-label">全量读取</span><span class="est-value num">21.4 GB</span></div>
-                <div class="est-row"><span class="est-label">NVMe 耗时</span><span class="est-value num" style="color:var(--success)" id="est-nvme">约 2 分 10 秒</span></div>
-                <div class="est-row"><span class="est-label">USB 2.0 耗时</span><span class="est-value num" style="color:var(--warn)" id="est-usb">约 46 分钟</span></div>
+                <div class="est-row"><span class="est-label">前缀读取</span><span class="est-value num" id="est-prefix">约 1.4 GB</span></div>
+                <div class="est-row" id="est-full"><span class="est-label">全量读取</span><span class="est-value num">—（跳过）</span></div>
+                <div class="est-row"><span class="est-label">NVMe 耗时</span><span class="est-value num" style="color:var(--success)" id="est-nvme">约 3 秒</span></div>
+                <div class="est-row"><span class="est-label">USB 2.0 耗时</span><span class="est-value num" style="color:var(--warn)" id="est-usb">约 45 秒</span></div>
               </div>
-              <div class="est-note" id="est-note">同一份数据在两块盘上差 20 倍，所以分开报。慢盘可在"只看前缀结果"后中断，之后再补全量，进度会保存。</div>
+              <div class="est-note" id="est-note">只读前缀，最快。结果里会标注“采样确认”，适合先看一眼再决定要不要补跑。</div>
             </div>
           </div>
 
@@ -964,7 +974,7 @@ input{font-family:inherit; font-size:inherit;}
           <div class="card">
             <div class="card-head">
               <div class="card-title">文件流水</div>
-              <div class="faint" style="font-size:var(--fs-xs)">最近处理的 200 个文件</div>
+              <div class="faint" style="font-size:var(--fs-xs)">新文件在上，保留最近 100 条，计数累计</div>
             </div>
             <div class="feed-head">
               <div class="seg sm" id="feed-filter">
@@ -1145,7 +1155,7 @@ input{font-family:inherit; font-size:inherit;}
           <div class="pv-rows" id="pv-rows"></div>
           <div class="pv-actions" id="pv-actions"></div>
         </div>
-        <div class="pv-note">校验方式：大小 → 前缀 64 KB → 全量 BLAKE3。同组文件内容完全一致，可安全删除任意副本。</div>
+        <div class="pv-note">校验方式：大小 → 前缀 8 KB → 全量 BLAKE3。同组文件内容完全一致，可安全删除任意副本。</div>
       </aside>
     </div>
 
@@ -1541,6 +1551,8 @@ const state = {
   conf: "sample",
   /* 0 = 不过滤；预置档与桌面端一致 */
   minSize: 64 * 1024,
+  /* 采样窗口：前缀阶段每个候选读多少；默认 8 KiB，与桌面端 / CLI 一致 */
+  windowSize: 8 * 1024,
   imagesOnly: true,
   stale: false,
   scanConf: null,    /* 产出当前结果时用的确认级别 */
@@ -2368,7 +2380,7 @@ const SCAN_PATHS = [
   "D:\\Photos\\原片\\_MG_7741.CR2"
 ];
 
-/* 文件流水：每行一个真实处理过的文件，可筛 */
+/* 文件流水：每行一个真实处理过的文件，可筛；新文件在上，窗口只留最近 100 条 */
 function appendFeedRow(kind, path, size) {
   const box = document.getElementById("feed");
   const row = document.createElement("div");
@@ -2376,10 +2388,10 @@ function appendFeedRow(kind, path, size) {
   row.dataset.kind = kind;
   row.innerHTML = '<span class="st"></span><span class="p">' + esc(path) + '</span><span class="sz">' + size + "</span>";
   if (state.feedFilter !== "all" && state.feedFilter !== kind) row.style.display = "none";
-  const near = box.scrollTop + box.clientHeight >= box.scrollHeight - 40;
-  box.appendChild(row);
-  while (box.children.length > 200) box.removeChild(box.firstChild);
-  if (near) box.scrollTop = box.scrollHeight;
+  const atTop = box.scrollTop <= 40;
+  box.insertBefore(row, box.firstChild);
+  while (box.children.length > 100) box.removeChild(box.lastChild);
+  if (atTop) box.scrollTop = 0;
 }
 function applyFeedFilter() {
   document.querySelectorAll("#feed .feed-row").forEach(r => {
@@ -2484,7 +2496,7 @@ function runScan() {
       stCand.textContent = fmt(CANDS * p / 100);
     } else if (stage === 2) {
       cur.querySelector("[data-n]").textContent = fmt(CANDS * p / 100) + " / 173,204 个文件";
-      cur.querySelector("[data-sub]").textContent = "正在读 " + SCAN_PATHS[Math.floor(p / 20) % SCAN_PATHS.length] + " · 前缀 64 KB";
+      cur.querySelector("[data-sub]").textContent = "正在读 " + SCAN_PATHS[Math.floor(p / 20) % SCAN_PATHS.length] + " · 前缀 " + (state.windowSize / 1024) + " KB";
       if (p > 6 && !cur.dataset.l1) {
         cur.dataset.l1 = "1";
         pushLog("索引命中 218,904 个文件，跳过哈希直接入组");
@@ -2781,6 +2793,16 @@ const CONF_PRESET = {
   full:   { full: "21.4 GB", nvme: "约 2 分 10 秒", usb: "约 46 分钟", note: "从前缀续算到文件尾，不重读。同一份数据在两块盘上差 20 倍，所以分开报。" },
   byte:   { full: "21.4 GB × 2（含复核）", nvme: "约 4 分 20 秒", usb: "约 1 小时 32 分", note: "对“即将删除”的文件再逐字节比一次，零误删，代价是再读一遍盘。" }
 };
+/* 采样窗口档位：前缀读取量与耗时都随它变（8 KB 为默认，读盘最省、假候选最多） */
+const WINDOW_PROFILE = {
+  8192:  { prefix: "约 1.4 GB", nvme: "约 3 秒", usb: "约 45 秒" },
+  16384: { prefix: "约 2.8 GB", nvme: "约 6 秒", usb: "约 1 分 30 秒" },
+  32768: { prefix: "约 5.7 GB", nvme: "约 13 秒", usb: "约 3 分钟" },
+  65536: { prefix: "约 10.6 GB", nvme: "约 24 秒", usb: "约 6 分钟" }
+};
+function windowProfile() {
+  return WINDOW_PROFILE[state.windowSize] || WINDOW_PROFILE[8192];
+}
 function minSizeLabel() {
   const n = state.minSize;
   return n === 0 ? "0 KB" : n >= 1048576 ? (n / 1048576) + " MB" : (n / 1024) + " KB";
@@ -2802,12 +2824,15 @@ document.querySelectorAll("#minsize-seg button").forEach(b => {
 function applyConf(level) {
   document.querySelectorAll("#conf-seg button").forEach(b => b.classList.toggle("on", b.dataset.conf === level));
   const p = CONF_PRESET[level];
+  const w = windowProfile();
+  document.getElementById("est-prefix").textContent = w.prefix;
   document.getElementById("est-full").querySelector(".est-value").textContent = p.full;
-  document.getElementById("est-nvme").textContent = p.nvme;
-  document.getElementById("est-usb").textContent = p.usb;
+  document.getElementById("est-nvme").textContent = level === "sample" ? w.nvme : p.nvme;
+  document.getElementById("est-usb").textContent = level === "sample" ? w.usb : p.usb;
   document.getElementById("est-note").textContent = p.note;
   document.getElementById("total-conf").textContent =
-    "确认级别：" + (level === "sample" ? "采样确认" : level === "byte" ? "全量 + 逐字节复核" : "全量哈希（BLAKE3）");
+    "确认级别：" + (level === "sample" ? "采样确认" : level === "byte" ? "全量 + 逐字节复核" : "全量哈希（BLAKE3）") +
+    " · 窗口 " + (state.windowSize / 1024) + " KB";
 }
 document.querySelectorAll("#conf-seg button").forEach(b => {
   b.addEventListener("click", () => {
@@ -2815,6 +2840,19 @@ document.querySelectorAll("#conf-seg button").forEach(b => {
     state.conf = b.dataset.conf;
     applyConf(b.dataset.conf);
     markConfigDirty("确认级别");
+  });
+});
+function applyWindow(n) {
+  document.querySelectorAll("#window-seg button").forEach(b => b.classList.toggle("on", Number(b.dataset.window) === n));
+  applyConf(state.conf);
+}
+document.querySelectorAll("#window-seg button").forEach(b => {
+  b.addEventListener("click", () => {
+    const n = Number(b.dataset.window);
+    if (state.windowSize === n) return;
+    state.windowSize = n;
+    applyWindow(n);
+    markConfigDirty("采样窗口");
   });
 });
 

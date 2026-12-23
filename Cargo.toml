@@ -1,6 +1,11 @@
 [workspace]
 resolver = "3"
-members = ["crates/dupfind-core", "crates/dupfind-cli", "crates/dupfind-app"]
+members = [
+    "crates/solune-core",
+    "crates/solune-index",
+    "crates/solune-cli",
+    "crates/solune-app",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,7 +17,9 @@ blake3 = "1"
 rayon = "1"
 walkdir = "2"
 gpui-kit = "1"
-dupfind-core = { path = "crates/dupfind-core" }
+solune-core = { path = "crates/solune-core" }
+solune-index = { path = "crates/solune-index" }
+rusqlite = { version = "0.37", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "0.8"

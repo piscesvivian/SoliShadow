@@ -1,19 +1,19 @@
 # 扫描设置页的「原型 vs 实现」几何验收。
 #
 # 判定口径（每轮都跑这一份，通过才交付）：
-#   1) 固定 1280×800；应用内用 DUP_DEMO_SETUP=1 灌入与原型一致的示例数据
+#   1) 固定 1280×800；应用内用 SOLUNE_DEMO_SETUP=1 灌入与原型一致的示例数据
 #      （D:\Photos 412,309 个文件 · NVMe；E:\备份 208,500 个文件 · USB 2.0）；
 #   2) 原型用 headless Edge + CDP 渲染 design/prototype.html，读每张卡的真实计算几何；
 #   3) 实现用 gpui-kit driver 读同一组元素的实测几何，并截客户端区（DIP × scale）；
 #   4) 输出「原型值 / 实现值 / 差值」表，任何一项 |差值| > 2 px 即判不通过；
-#   5) 按每张卡的矩形裁剪两侧渲染图，50% 透明度叠加成叠图，错位处会出重影。
+#   5) 按每张卡的矩形裁剪两侧渲染图，50% 透明度叠加成叠图，错位处会出壹影。
 #
 # 用法：
 #   pwsh tools\visual-accept.ps1              # 构建 → 验收 → 出表与叠图
 #   pwsh tools\visual-accept.ps1 -NoBuild     # 复用已有 debug 二进制
 #   pwsh tools\visual-accept.ps1 -Keep        # 保留临时目录（截图与 JSON）
 param(
-    [string]$Exe = "target\debug\dupfind-app.exe",
+    [string]$Exe = "target\debug\solune-app.exe",
     [switch]$NoBuild,
     [int]$Port = 9334,
     [ValidateSet('setup', 'progress', 'results', 'cache', 'settings')][string]$Page = 'setup',
@@ -24,15 +24,15 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-$work = Join-Path $env:TEMP ("dupfind-visual-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$work = Join-Path $env:TEMP ("solune-visual-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $null = New-Item -ItemType Directory -Force -Path $work
 $shots = Join-Path $root 'design\shots\accept'
 $null = New-Item -ItemType Directory -Force -Path $shots
 $TOL = 2.0
 
 if (-not $NoBuild) {
-    Write-Host '== cargo build -p dupfind-app --features driver'
-    & cargo build -p dupfind-app --features driver
+    Write-Host '== cargo build -p solune-app --features driver'
+    & cargo build -p solune-app --features driver
     if ($LASTEXITCODE -ne 0) { throw '构建失败' }
 }
 $exePath = if ([IO.Path]::IsPathRooted($Exe)) { $Exe } else { Join-Path $root $Exe }
@@ -127,7 +127,7 @@ Start-Sleep -Milliseconds 300
 # 先关掉过渡再换状态，否则量到的是动画中间态（card 宽度会差 34 px）。
 $prep = "document.getElementById('rail').style.transition='none'; state.navWide=true; renderRail(); state.conf='full'; applyConf('full'); "
 if ($Page -eq 'results') {
-    # 结果页：原型默认停在 setup，这里切过去，并固定组与选中项（与 DUP_DEMO_RESULTS 同构）。
+    # 结果页：原型默认停在 setup，这里切过去，并固定组与选中项（与 SOLUNE_DEMO_RESULTS 同构）。
     # 另外去掉原型里的假标题栏（38 px）：那是 mock 的窗口边框，真实应用的标题栏在客户区之外，
     # 留着它会让原型可视区少 38 px，凡是"吃剩余高度"的块（预览舞台）都会比实现矮一截。
     $prep += "var _tb=document.querySelector('.titlebar'); if(_tb){_tb.style.display='none';} state.stale=false; setView('results'); state.groupId='g1'; state.sort={key:'freed',dir:'desc'}; state.previewId=state.groups[0].files[0].id; render(); "
@@ -135,8 +135,11 @@ if ($Page -eq 'results') {
 if ($Page -eq 'progress') {
     # 进度页：切到 scan 视图。同样去掉假标题栏；另外把滚动条宽度抹成 0——
     # GPUI 的滚动条是覆盖式的、不占布局宽度，原型若用经典滚动条，面板会恒窄 10 px。
+    # 骨架对齐（2026-12-22）：扫描进度页从"1120 定宽居中 + 1fr/360 + 间距 16"改成了
+    # 与扫描设置 / 缓存 / 设置同一条骨架（吃满内容区、上 16 左右下 24、栏间距 24、右栏 320）。
+    # 这里把同一组规则注入原型，量的仍然是"原型 CSS 决定的几何"，只是换成了新骨架的口径。
     $prep += "var _tb=document.querySelector('.titlebar'); if(_tb){_tb.style.display='none';} " +
-        "var _st=document.createElement('style'); _st.textContent='.scan-wrap::-webkit-scrollbar{width:0;height:0}.feed::-webkit-scrollbar{width:0;height:0}.log::-webkit-scrollbar{width:0;height:0}.scan-foot{position:static}'; document.head.appendChild(_st); " +
+        "var _st=document.createElement('style'); _st.textContent='.scan-wrap::-webkit-scrollbar{width:0;height:0}.feed::-webkit-scrollbar{width:0;height:0}.log::-webkit-scrollbar{width:0;height:0}.scan-foot{position:static}.scan-wrap{padding:16px 24px 24px}.scan-panel{width:100%}.scan-cols{grid-template-columns:minmax(0,1fr) 320px;gap:24px}'; document.head.appendChild(_st); " +
         "setView('scan'); "
 }
 if ($Page -eq 'cache') {
@@ -146,7 +149,7 @@ if ($Page -eq 'cache') {
 }
 if ($Page -eq 'settings') {
     # 设置页：切到 settings 视图、去掉假标题栏，并把主题切到浅色 ——
-    # 实现端固定 DUP_THEME=light，原型也要落到浅色（否则叠图全是配色差异）。
+    # 实现端固定 SOLUNE_THEME=light，原型也要落到浅色（否则叠图全是配色差异）。
     $prep += "var _tb=document.querySelector('.titlebar'); if(_tb){_tb.style.display='none';} setView('settings'); applyTheme('light'); "
 }
 [void](Cdp-Eval $ws ($prep + "'ok'"))
@@ -459,23 +462,23 @@ if (-not $edgeProc.HasExited) { $edgeProc.Kill() }
 # ── 2. 实现：driver 读几何 + 截客户端区 ─────────────────────────────────
 $local = Join-Path $work 'localappdata'
 $null = New-Item -ItemType Directory -Force -Path $local
-$names = @('GPUI_KIT_DRIVER', 'GPUI_KIT_DRIVER_SIZE', 'DUP_DEMO_SETUP', 'DUP_DEMO_RESULTS',
-    'DUP_DEMO_PROGRESS', 'DUP_DEMO_CACHE', 'DUP_QUIET', 'DUP_THEME', 'DUP_LANG', 'DUP_PAGE', 'DUPDEMO', 'LOCALAPPDATA')
+$names = @('GPUI_KIT_DRIVER', 'GPUI_KIT_DRIVER_SIZE', 'SOLUNE_DEMO_SETUP', 'SOLUNE_DEMO_RESULTS',
+    'SOLUNE_DEMO_PROGRESS', 'SOLUNE_DEMO_CACHE', 'SOLUNE_QUIET', 'SOLUNE_THEME', 'SOLUNE_LANG', 'SOLUNE_PAGE', 'SOLUNE_DEMO', 'LOCALAPPDATA')
 $saved = @{}
 foreach ($n in $names) { $saved[$n] = [Environment]::GetEnvironmentVariable($n) }
 $env:GPUI_KIT_DRIVER = 'stdin'
 $env:GPUI_KIT_DRIVER_SIZE = '1280x800'
-$env:DUP_THEME = 'light'
-$env:DUP_LANG = 'zh'
-$env:DUP_QUIET = '1'
+$env:SOLUNE_THEME = 'light'
+$env:SOLUNE_LANG = 'zh'
+$env:SOLUNE_QUIET = '1'
 $env:LOCALAPPDATA = $local
-Remove-Item Env:DUP_PAGE, Env:DUPDEMO, Env:DUP_DEMO_SETUP, Env:DUP_DEMO_RESULTS, Env:DUP_DEMO_PROGRESS, Env:DUP_DEMO_CACHE -ErrorAction SilentlyContinue
+Remove-Item Env:SOLUNE_PAGE, Env:SOLUNE_DEMO, Env:SOLUNE_DEMO_SETUP, Env:SOLUNE_DEMO_RESULTS, Env:SOLUNE_DEMO_PROGRESS, Env:SOLUNE_DEMO_CACHE -ErrorAction SilentlyContinue
 switch ($Page) {
-    'setup' { $env:DUP_DEMO_SETUP = '1' }
-    'results' { $env:DUP_DEMO_RESULTS = '1' }
-    'progress' { $env:DUP_DEMO_PROGRESS = '1' }
-    'cache' { $env:DUP_DEMO_CACHE = '1' }
-    'settings' { $env:DUP_PAGE = 'settings' }
+    'setup' { $env:SOLUNE_DEMO_SETUP = '1' }
+    'results' { $env:SOLUNE_DEMO_RESULTS = '1' }
+    'progress' { $env:SOLUNE_DEMO_PROGRESS = '1' }
+    'cache' { $env:SOLUNE_DEMO_CACHE = '1' }
+    'settings' { $env:SOLUNE_PAGE = 'settings' }
 }
 
 $implShot = Join-Path $work 'impl.png'
@@ -662,11 +665,11 @@ if ($Page -eq 'setup') {
     Add-Row '分组列' '缩略图宽' $proto.groupThumb.w 44
     Add-Row '分组列' '脚注高' $proto.groupsFoot.h $impl['groups-foot'].height
     Add-Row '分组列' '字号（组名）' $proto.fonts.gname 13
-    Add-Row '分组列' '字号（副行）' $proto.fonts.gmeta 12
+    Add-Row '分组列' '字号（副行）' $proto.fonts.gmeta 11
     Add-Row '分组列' '字号（体积）' $proto.fonts.gsize 12
     Add-Row '详情头' '头高' $proto.filesHead.h $impl['files-head'].height
     Add-Row '详情头' '左内边距' ($proto.filesTitle.x - $proto.filesHead.x) ($impl['files-title'].x - $impl['files-head'].x)
-    Add-Row '详情头' '字号（标题）' $proto.fonts.filesTitle 13
+    Add-Row '详情头' '字号（标题）' $proto.fonts.filesTitle 15
     Add-Row '详情头' '字号（元信息）' $proto.fonts.filesMeta 12
     Add-Row '文件卡' '卡宽' $proto.tile.w $impl['tile-0'].width
     Add-Row '文件卡' '卡高' $proto.tile.h $impl['tile-0'].height
@@ -676,7 +679,7 @@ if ($Page -eq 'setup') {
     Add-Row '预览列' '列宽' $proto.preview.w $impl['preview-pane'].width
     Add-Row '预览列' '头部高' $proto.pvHead.h $impl['preview-head'].height
     Add-Row '预览列' '舞台高' $proto.pvStage.h $impl['preview-image'].height
-    Add-Row '预览列' '字号（头部）' $proto.fonts.pvHead 13
+    Add-Row '预览列' '字号（头部）' $proto.fonts.pvHead 12
     Add-Row '执行条' '行高' $proto.actionbar.h $impl['action-bar'].height
     Add-Row '执行条' '左内边距' ($proto.abSummary.x - $proto.actionbar.x) ($impl['stat-groups'].x - $impl['action-bar'].x)
 } elseif ($Page -eq 'settings') {
@@ -888,7 +891,7 @@ if ($Page -eq 'setup') {
         $overlays += $out
     }
 } elseif ($Page -eq 'results') {
-    # 结果页按「区域」叠：工具栏 / 分组列 / 详情头 / 执行条，错位立刻出重影。
+    # 结果页按「区域」叠：工具栏 / 分组列 / 详情头 / 执行条，错位立刻出壹影。
     $regions = @(
         @('toolbar', $proto.toolbar, 'results-toolbar'),
         @('groups', $proto.groups, 'groups-pane'),
@@ -1021,7 +1024,7 @@ if ($Page -eq 'setup') {
     ) | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
 }
 Write-Host ''
-Write-Host "== 叠图（原型 50% 压在实现上，错位处出重影）"
+Write-Host "== 叠图（原型 50% 压在实现上，错位处出壹影）"
 $overlays | ForEach-Object { Write-Host "  $_" }
 Write-Host "== 原型截图 $protoShot"
 Write-Host "== 实现截图 $implShot（scale=$scale）"

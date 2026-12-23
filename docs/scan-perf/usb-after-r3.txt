@@ -1,0 +1,97 @@
+[  0.00s] 枚举文件 1 个位置
+[  0.04s] 前缀哈希 4561 个候选
+
+── 结果 ─────────────────────────────────────────────
+  重复组          1500
+  可释放          235.6 MB
+  扫描文件        6001
+  枚举方式        目录遍历
+  参与比对        4561
+  跳过（小于阈值）0
+  跳过（非图片）  0
+  读取失败        0
+  读取量          前缀 71.3 MB / 全量 0 B（合计 71.3 MB）
+  耗时            0.07s（84.7k/s 文件，1005.4 MB/s 读取）
+
+── 前 20 组（每组第一项为建议保留）──────────────
+  #1   160.0 KB   ×3   省 319.9 KB  06934145d723b3d8（仅前缀确认）
+        保留 E:\pb-usb\g00147\base.jpg
+              E:\pb-usb\g00147\near.jpg
+              E:\pb-usb\g00147\copy.jpg
+  #2   159.8 KB   ×3   省 319.5 KB  73a2e37792a6b0b0（仅前缀确认）
+        保留 E:\pb-usb\g00707\base.jpg
+              E:\pb-usb\g00707\near.jpg
+              E:\pb-usb\g00707\copy.jpg
+  #3   159.7 KB   ×3   省 319.4 KB  1aed1ce88f7ad016（仅前缀确认）
+        保留 E:\pb-usb\g01303\base.jpg
+              E:\pb-usb\g01303\near.jpg
+              E:\pb-usb\g01303\copy.jpg
+  #4   159.7 KB   ×3   省 319.4 KB  1033cc12c2b44544（仅前缀确认）
+        保留 E:\pb-usb\g01247\base.jpg
+              E:\pb-usb\g01247\near.jpg
+              E:\pb-usb\g01247\copy.jpg
+  #5   159.6 KB   ×3   省 319.1 KB  257600a196882173（仅前缀确认）
+        保留 E:\pb-usb\g00487\base.jpg
+              E:\pb-usb\g00487\near.jpg
+              E:\pb-usb\g00487\copy.jpg
+  #6   159.1 KB   ×3   省 318.2 KB  b4b13bb4e64358e0（仅前缀确认）
+        保留 E:\pb-usb\g01179\base.jpg
+              E:\pb-usb\g01179\near.jpg
+              E:\pb-usb\g01179\copy.jpg
+  #7   159.1 KB   ×3   省 318.2 KB  fff40b63902646d7（仅前缀确认）
+        保留 E:\pb-usb\g00307\base.jpg
+              E:\pb-usb\g00307\near.jpg
+              E:\pb-usb\g00307\copy.jpg
+  #8   158.9 KB   ×3   省 317.9 KB  0b2d59c904802b54（仅前缀确认）
+        保留 E:\pb-usb\g00531\base.jpg
+              E:\pb-usb\g00531\near.jpg
+              E:\pb-usb\g00531\copy.jpg
+  #9   158.6 KB   ×3   省 317.2 KB  a05c5c40f16bc43b（仅前缀确认）
+        保留 E:\pb-usb\g01195\base.jpg
+              E:\pb-usb\g01195\near.jpg
+              E:\pb-usb\g01195\copy.jpg
+  #10  158.6 KB   ×3   省 317.2 KB  bbfb31582e31ccad（仅前缀确认）
+        保留 E:\pb-usb\g00555\base.jpg
+              E:\pb-usb\g00555\near.jpg
+              E:\pb-usb\g00555\copy.jpg
+  #11  158.4 KB   ×3   省 316.8 KB  5ff2d8efc7dc0a78（仅前缀确认）
+        保留 E:\pb-usb\g00967\base.jpg
+              E:\pb-usb\g00967\near.jpg
+              E:\pb-usb\g00967\copy.jpg
+  #12  158.3 KB   ×3   省 316.6 KB  f3f8e3b27deda2cf（仅前缀确认）
+        保留 E:\pb-usb\g00143\base.jpg
+              E:\pb-usb\g00143\near.jpg
+              E:\pb-usb\g00143\copy.jpg
+  #13  157.9 KB   ×3   省 315.8 KB  beccf3cda475640a（仅前缀确认）
+        保留 E:\pb-usb\g00755\base.jpg
+              E:\pb-usb\g00755\near.jpg
+              E:\pb-usb\g00755\copy.jpg
+  #14  157.8 KB   ×3   省 315.5 KB  1a5debd52a0cb9df（仅前缀确认）
+        保留 E:\pb-usb\g00519\base.jpg
+              E:\pb-usb\g00519\near.jpg
+              E:\pb-usb\g00519\copy.jpg
+  #15  157.7 KB   ×3   省 315.5 KB  56e3d8a298a53da0（仅前缀确认）
+        保留 E:\pb-usb\g00595\base.jpg
+              E:\pb-usb\g00595\near.jpg
+              E:\pb-usb\g00595\copy.jpg
+  #16  157.6 KB   ×3   省 315.2 KB  1f20e30e76ed052d（仅前缀确认）
+        保留 E:\pb-usb\g00211\base.jpg
+              E:\pb-usb\g00211\near.jpg
+              E:\pb-usb\g00211\copy.jpg
+  #17  157.4 KB   ×3   省 314.8 KB  40b174e4f9e71de2（仅前缀确认）
+        保留 E:\pb-usb\g01207\base.jpg
+              E:\pb-usb\g01207\near.jpg
+              E:\pb-usb\g01207\copy.jpg
+  #18  157.4 KB   ×3   省 314.7 KB  1ea70de85b7ed5a0（仅前缀确认）
+        保留 E:\pb-usb\g00319\base.jpg
+              E:\pb-usb\g00319\near.jpg
+              E:\pb-usb\g00319\copy.jpg
+  #19  157.2 KB   ×3   省 314.4 KB  81d5d2db2f1fbee6（仅前缀确认）
+        保留 E:\pb-usb\g01383\base.jpg
+              E:\pb-usb\g01383\near.jpg
+              E:\pb-usb\g01383\copy.jpg
+  #20  156.8 KB   ×3   省 313.6 KB  404ffeae9a1c856b（仅前缀确认）
+        保留 E:\pb-usb\g00467\base.jpg
+              E:\pb-usb\g00467\near.jpg
+              E:\pb-usb\g00467\copy.jpg
+  … 还有 1480 组，用 --top 0 全部列出

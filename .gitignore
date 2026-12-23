@@ -1,6 +1,7 @@
 # Rust
 /target
 /tools/index-bench/target
+/tools/prefix-bench/target
 **/*.rs.bk
 *.pdb
 
@@ -16,3 +17,10 @@ desktop.ini
 /index.db
 /index.db-journal
 /scratch/
+
+# 图标派生产物（由 tools\make-icon.ps1 从 design\icon\main\ying-calligraphy-color.png 生成）
+/design/icon/main/ying-calligraphy-app-icon.png
+
+# 打包产物与 IDE 缓存（不入库）
+/dist/
+/.trae/

@@ -1,0 +1,28 @@
+[package]
+name = "solune-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "solune 桌面端（GPUI Kit）"
+
+[[bin]]
+name = "solune-app"
+path = "src/main.rs"
+
+[features]
+driver = ["gpui-kit/driver"]
+
+[build-dependencies]
+embed-resource = "3"
+
+[dependencies]
+blake3.workspace = true
+solune-core.workspace = true
+gpui-kit.workspace = true
+image = { version = "0.25.9", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "tiff"] }
+rfd = "0.17.2"
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+trash = "5.2.9"

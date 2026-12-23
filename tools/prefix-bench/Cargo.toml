@@ -1,0 +1,22 @@
+[package]
+name = "prefix-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# 独立实验工程：用空的 [workspace] 与主 workspace 脱钩。
+# 只为了"取证"而存在，不进入产品的依赖树（xxhash-rust 只在这里出现）。
+[workspace]
+
+[dependencies]
+blake3 = "1"
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+serde_json = "1"
+# 介质识别与"当前实现"都直接复用产品代码：基准测的必须是产品真正跑的那条路径，
+# 否则结论只是"另一个程序很快"。
+solune-core = { path = "../../crates/solune-core" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

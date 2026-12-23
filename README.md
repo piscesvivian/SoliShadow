@@ -1,7 +1,32 @@
-# rust-dup-files
+# 壹影 · Solune
 
-基于 GPUI 的本地文件查重工具，图片优先。设计说明见 [`docs/design-spec.md`](docs/design-spec.md)，
-可交互原型见 [`design/prototype.html`](design/prototype.html)（UI 已定稿）。
+本地图片去重桌面工具：扫一遍硬盘，重复的只留一张，其余移入回收站。
+全文只说一件事——**同一张图存了好几份，怎么安全地把多余的那几份挑出来删掉**。
+
+名字取自「一堆重影里，只留一道影」：壹是留下，影是影像。英文 Solune 是把 solo（唯一）与 lune（月）拼起来的新词，
+读作 /səˈluːn/，不是任何现成品牌。
+
+![结果页](docs/screenshots/results.png)
+
+设计说明见 [`docs/design-spec.md`](docs/design-spec.md)，可交互原型见 [`design/prototype.html`](design/prototype.html)（UI 已定稿）。
+
+> **改过名字**：本项目原叫「重影 / rust-dup-files」。现在 crate 名、二进制名、配置目录都换成了 `solune`；
+> 首次以新名启动时会把旧的 `%LOCALAPPDATA%\dupfind` 整个搬到 `%LOCALAPPDATA%\solune`，
+> 索引、缩略图、保护区和外观设置都跟着走，不用重扫、也不用重设保护区。
+
+## 四页主流程
+
+扫描设置 → 扫描进度 → 重复结果 → 缓存与索引，左下角齿轮是设置页。
+
+| 扫描设置 | 扫描进度 |
+| --- | --- |
+| ![扫描设置](docs/screenshots/setup.png) | ![扫描进度](docs/screenshots/progress.png) |
+
+| 重复结果 | 缓存与索引 |
+| --- | --- |
+| ![重复结果](docs/screenshots/results.png) | ![缓存与索引](docs/screenshots/cache.png) |
+
+![设置页](docs/screenshots/settings.png)
 
 当前状态：**桌面端 v1.1 可用**——内核（枚举、分桶、前缀/全量/逐字节校验、索引缓存、只比对图片、
 NTFS 直读、按介质调度）与四页主流程（扫描设置 / 进度 / 结果 / 缓存）都已接通，左下角齿轮另有独立
@@ -14,7 +39,7 @@ NTFS 直读、按介质调度）与四页主流程（扫描设置 / 进度 / 结
 ## 结构
 
 ```
-crates/dupfind-core     查重内核（不认识 UI，也不认识"删除"）
+crates/solune-core     查重内核（不认识 UI，也不认识"删除"）
   enumerate.rs          T1 枚举 + 按大小分桶 + 只比对图片
   volume.rs             NTFS 直读：ntfs-reader 扫 $MFT（大小/时间/硬链接/路径），失败回退遍历
   device.rs             介质探测（NVMe/SSD/HDD/USB/网络）与并发/前缀策略
@@ -22,8 +47,8 @@ crates/dupfind-core     查重内核（不认识 UI，也不认识"删除"）
   ladder.rs             T1→T4 流水编排，按设备分 rayon 池，分阶段进度回调
   naming.rs             "谁是原件"排序（无副本标记、名字短、目录浅）
   similar.rs            相似图指纹（dHash）、汉明距离、BK-tree 领队聚类
-crates/dupfind-cli      dupfind 命令行，先让流水端到端可见
-crates/dupfind-app      GPUI 桌面端（设置 / 进度 / 结果 / 缓存）
+crates/solune-cli      solune 命令行，先让流水端到端可见
+crates/solune-app      GPUI 桌面端（设置 / 进度 / 结果 / 缓存）
   state.rs              扫描输入、判定（规则链 + 手动覆盖）、历史栈、过期与删除
   rules 相关            state.rs 的 `KeepRule` / `RuleState` / `best_index`
   similar.rs            相似图解码管道（9×8 灰度 → dHash）
@@ -38,7 +63,7 @@ tools/accept.ps1        驱动真实窗口的端到端验收
 ## 跑起来
 
 ```powershell
-cargo run --release -p dupfind-cli -- scan D:\Photos --min-size 64k --csv dups.csv
+cargo run --release -p solune-cli -- scan D:\Photos --min-size 64k --csv dups.csv
 ```
 
 ```
@@ -93,10 +118,10 @@ cargo test --workspace
 另有 hash / naming / 索引 roundtrip / 缩略图生成 / MFT 路径还原与根过滤 /
 config.toml 读写与未知节保留 / ops.log JSON Lines 读写与坏行跳过 等单测。
 
-## 桌面端（dupfind-app）
+## 桌面端（solune-app）
 
 ```
-cargo run -p dupfind-app
+cargo run -p solune-app
 ```
 
 界面按 `docs/design-spec.md` 与已验收原型实现：左侧导航（设置 / 进度 / 结果 / 缓存，带完成与过期标记）、
@@ -115,7 +140,7 @@ cargo run -p dupfind-app
   执行按钮禁用，可一键还原配置或重新扫描。索引 / MFT 开关只影响速度，不标过期。
 - **边扫边看**：扫描中结果页顶部有 38px dock，已确认的组实时出现；中止后诊断条给出阶段、已读量、
   "为什么是空的"闸门清单与已有结果 CSV 导出。
-- **保护区落盘**：写进 `%LOCALAPPDATA%\dupfind\config.toml` 的 `[protected] dirs`，目录级前缀匹配，命中即永不计入待删；设置页、规则栏浮层、预览/右键都能加。
+- **保护区落盘**：写进 `%LOCALAPPDATA%\solune\config.toml` 的 `[protected] dirs`，目录级前缀匹配，命中即永不计入待删；设置页、规则栏浮层、预览/右键都能加。
 - **删除可回退**：执行前 dry-run，执行只进回收站，并往 `ops.log` 追加一条 JSON Lines 记录（批次时间 / 原路径 / 回收站条目 / 文件数 / 字节数）；结果页与缓存页都能按记录把这一批从回收站还原，
   重启后仍可还原。
 - **快捷键**：J/K 切组、X 改判、1–9 选组内文件、Ctrl+Z / Ctrl+Shift+Z 撤销重做、Esc 关浮层；搜索框聚焦时自动让位。
@@ -156,7 +181,7 @@ cargo test
 
 ## 配置文件（config.toml）
 
-可编辑的设置只有一处：`%LOCALAPPDATA%\dupfind\config.toml`（`serde` + `toml` 读写，首次启动自动生成）。
+可编辑的设置只有一处：`%LOCALAPPDATA%\solune\config.toml`（`serde` + `toml` 读写，首次启动自动生成）。
 分节、带注释、可手改；界面上改外观 / 语言 / 保护区都会写回这里，自己加的节（比如 `[mine]`）保存时原样保留。
 
 ```toml
@@ -172,34 +197,77 @@ dirs = ["D:\\Photos"]   # 目录前缀匹配，命中即永不计入待删
 
 早先分散的 `prefs.txt` / `protected.txt` 已随配置统一删掉，只剩这一个文件。
 
-本机数据目录（`%LOCALAPPDATA%\dupfind`）里其余几项都不是配置：
+本机数据目录（`%LOCALAPPDATA%\solune`）里其余几项都不是配置：
 
 | 文件 | 内容 | 删掉的后果 |
 | --- | --- | --- |
 | `config.toml` | 外观、语言、保护区 | 回默认值（跟随系统 + 中文 + 无保护区） |
-| `index.bin` | 哈希索引缓存（`DUPIDX` 二进制） | 下次冷扫重建，只是变慢 |
+| `index.db` | 哈希索引缓存（SQLite 库） | 下次冷扫重建，只是变慢 |
 | `ops.log` | 删除记录（JSON Lines：批次时间 / 原路径 / 回收站条目 / 文件数 / 字节数） | 不能跨启动按记录从回收站还原 |
 | `thumbs/` | 320 px 缩略图缓存 | 按需重建 |
 
 ## 索引缓存
 
 ```
-cargo run --release -p dupfind-cli -- scan <目录> --index <缓存文件>
+cargo run --release -p solune-cli -- scan <目录> --index <缓存文件>
 ```
 
-自定义二进制格式（`DUPIDX` + 版本号 + 定长记录），按 `路径 + 大小 + mtime` 定位，命中就不读盘。实测 500 个 1 MiB 文件：冷跑 0.33 s / 读 500 MB，热跑 0.03 s / 读 0 B，重复组结果一致。mtime 变过的文件自然算未命中，不需要额外的失效逻辑。
+索引是一张 SQLite 库（`crates/solune-index`）：单表 `files(id, size, path, dir, ext, mtime, prefix_len, prefix, hash)`，
+按 `路径` 唯一、`size / dir / ext` 各带索引，按 `路径 + 大小 + mtime` 定位，命中就不读盘。实测 500 个 1 MiB 文件：冷跑 0.33 s / 读 500 MB，热跑 0.03 s / 读 0 B，重复组结果一致。mtime 变过的文件自然算未命中，不需要额外的失效逻辑。
 
-桌面端「缓存与索引」页开箱即用，默认落盘在 `%LOCALAPPDATA%\dupfind\index.bin`，可一键清空。
+桌面端「缓存与索引」页开箱即用，默认落盘在 `%LOCALAPPDATA%\solune\index.db`，可一键清空。
 
 ## 缩略图
 
-列表与对比视图一律读 320 px JPEG 缩略图（`%LOCALAPPDATA%\dupfind\thumbs`，键 = blake3(路径+大小+mtime)），原图不在列表里解码。这是 1M 级文件、10W 级重复的前提：一张 24 MP 图解码后是 96 MB 纹素，同一时刻只能存在一张。缓存页可看占用、清空后按需重建。
+列表与对比视图一律读 320 px JPEG 缩略图（`%LOCALAPPDATA%\solune\thumbs`，键 = blake3(路径+大小+mtime)），原图不在列表里解码。这是 1M 级文件、10W 级重复的前提：一张 24 MP 图解码后是 96 MB 纹素，同一时刻只能存在一张。缓存页可看占用、清空后按需重建。
 
 ## 实测数据
 
 ```
 # 8000 个 4 KiB 文件（4000 组重复）
-dupfind scan %TEMP%\dupfind-scale --min-size 1k
+solune scan %TEMP%\solune-scale --min-size 1k
 ```
 
 冷跑 0.38 s（约 2.1 万文件/秒，枚举与前缀阶段主导），折算 100 万文件约 50 s，远低于 10 分钟的目标；大文件场景受介质带宽约束，NVMe 上 1 GiB/s 的 BLAKE3 吞吐意味着 600 GB 素材约 10 分钟，USB 2.0 上则应先只跑前缀阶段（`--confirm sample` 只读 128 KiB/文件）。
+
+## 应用图标
+
+图标是王羲之草书「影」的彩色版：**一个字，一笔连写，朱砂 → 藤黄 → 花青**。
+名字里有「影」，标就用「影」本身，不再另造一个抽象图形去解释它。
+
+源图 `design/icon/main/ying-calligraphy-color.png`（1024，彩色是后来改的，字还是原帖那一笔）。构建：
+
+```powershell
+pwsh tools\make-icon.ps1
+```
+
+脚本先按彩色笔画的范围把字裁紧（原图四周留白很大，直接缩等于把字缩得更小），
+再从 1024 母版一次性缩出全部尺寸，写：
+
+- `design/icon/app-icon-{16,24,32,48,64,128,256}.png`
+- `design/icon/app-icon.svg`（内嵌位图，给设计稿/文档引用）
+- `crates/solune-app/assets/app-icon.ico`（7 帧；`build.rs` 把 ICO 嵌进 exe 资源，窗口左上角、任务栏、Alt+Tab 都取它）
+
+早期探索稿——取景框、S 双曝、壹字标、三撇系列——都留档在 `design/icon/` 下各自的子目录里。
+
+
+## 许可
+
+MIT，全文见 [`LICENSE`](LICENSE)。
+
+## 免责声明（请先读这一段）
+
+**这个工具会删文件。** 它的正常工作就是把重复的图片移进回收站，所以请把它当成一件有风险的工具来用：
+
+1. **只进回收站，但不保证能捞回来。** 执行删除走系统回收站，本程序的「撤销 / 按记录还原」只对本机
+   `ops.log` 里记过的批次有效。回收站被清空、被系统「存储感知」按策略清掉、或者回收站已满，
+   文件就是真的没了；网络盘、部分可移动介质上未必有可用的回收站。**回收站不是备份。**
+2. **第一次用，先小范围试。** 建议先在某个子目录上用「采样确认」跑一遍，翻一遍结果页的判定和预览，
+   确认规则链挑出来的是你愿意删的那几份，再放开到大目录；重要目录先加进「保护区」。
+3. **判定依据是内容哈希，不是你的记忆。** 采样确认（只读文件头若干 KB）理论上会把「前缀相同、后半段不同」
+   的两张图判成重复；要求严格时把确认级别调到「全量确认」或「全量 + 逐字节」。
+4. **不要拿它当唯一的防线。** 有备份的机器上再跑；跨盘符的「原件」如果被别的同步工具挪走，
+   本程序不会知道。
+
+按 MIT 许可「按现状」提供，不附带任何明示或暗示的担保。**因使用本程序造成的任何数据丢失、业务中断或
+其他损失，作者与贡献者不承担责任。** 是否执行删除、删除哪些文件，始终由你自己判断和确认。

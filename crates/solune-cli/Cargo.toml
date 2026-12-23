@@ -1,0 +1,14 @@
+[package]
+name = "solune-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "solune 命令行：先让内核能端到端跑通"
+
+[[bin]]
+name = "solune"
+path = "src/main.rs"
+
+[dependencies]
+solune-core.workspace = true

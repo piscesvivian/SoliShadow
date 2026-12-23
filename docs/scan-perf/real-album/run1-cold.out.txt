@@ -1,0 +1,58 @@
+
+── 结果 ─────────────────────────────────────────────
+  重复组          6854
+  可释放          28.8 GB
+  扫描文件        35336
+  枚举方式        目录遍历
+  参与比对        18411
+  同尺寸唯一      16338
+  前缀窗口        8 KB
+  跳过（小于阈值）587
+  跳过（非图片）  0
+  读取失败        0
+  读取量          前缀 143.8 MB / 全量 0 B（合计 143.8 MB）
+  索引            已写入 9.6 MB（18411 条，本次 18411 行）
+  耗时            248.39s（142/s 文件，593.0 KB/s 读取）
+
+── 前 5 组（每组第一项为建议保留）──────────────
+  #1   10.7 MB    ×8   省 75.1 MB   5da0984a86379803（仅前缀确认）
+        保留 G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220209_4734901981546001_5.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220211_4735687158404613_5.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220311_4745801035681062_5.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220319_4748724045612600_5.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220405_4754985306293042_5.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220412_4757557254293252_5.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220521_4771641055252148_5.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220708_4788889803293625_5.jpg
+  #2   17.2 MB    ×5   省 68.9 MB   7a7d41f50587bc3b（仅前缀确认）
+        保留 G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220208_4734715749732934_1.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220221_4739351290314803_1.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220525_4773040270869941_1.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220527_4773815382706959_1.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220628_4785375682498947_1.jpg
+  #3   17.1 MB    ×5   省 68.3 MB   4d8c91ca58101554（仅前缀确认）
+        保留 G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220208_4734715749732934_3.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220221_4739351290314803_3.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220525_4773040270869941_3.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220527_4773815382706959_3.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220628_4785375682498947_3.jpg
+  #4   9.6 MB     ×8   省 67.5 MB   d2608579eeeaa173（仅前缀确认）
+        保留 G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220303_4742748672099851_7.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220314_4746842912326005_7.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220402_4753616282061088_7.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220526_4773286895945347_7.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220615_4780547631482300_7.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220616_4781035781622734_7.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220618_4781513918384998_7.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220629_4785602262467049_7.jpg
+  #5   9.5 MB     ×8   省 66.6 MB   2f93f70c37cf8d2e（仅前缀确认）
+        保留 G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220303_4742748672099851_6.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220314_4746842912326005_6.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220402_4753616282061088_6.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220526_4773286895945347_6.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220615_4780547631482300_6.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220616_4781035781622734_6.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220618_4781513918384998_6.jpg
+              G:\Project\自己开发的项目\weibo-crawler\weibo\嗑颜馆\img\原创微博图片\20220629_4785602262467049_6.jpg
+  … 还有 6849 组，用 --top 0 全部列出
+
