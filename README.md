@@ -37,6 +37,11 @@
 只认子命令（`scan`），没有 `--help` / `--version`；参数不对会打印用法并以退出码 2 结束。
 开发时等价写法是 `cargo run --release -p solune-app -- scan ...`。
 
+程序是 GUI 子系统（双击不弹控制台），所以两个终端上的差别要知道：
+
+- **cmd**：正常等它跑完，`%ERRORLEVEL%` 是它的退出码，`>` 重定向也能收到输出。
+- **PowerShell**：输出照样能看到，但它不等 GUI 程序跑完、也不给退出码；要退出码或要抓输出，走 `cmd /c`。
+
 ```
 --min-size 0|8k|64k|1m|10m  最小文件（默认 64k）
 --confirm sample|full|byte  采样确认（默认）/ 全量确认 / 全量+逐字节
