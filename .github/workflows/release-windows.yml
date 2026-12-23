@@ -51,9 +51,12 @@ jobs:
           # tarball 顶层是 owner-repo-<短哈希>/，展平进工作目录
           $top = Get-ChildItem $stage -Directory | Select-Object -First 1
           robocopy $top.FullName $env:GITHUB_WORKSPACE /E /NFL /NDL /NJH /NJS /NP | Out-Null
-          if ($LASTEXITCODE -ge 8) { throw "复制源码失败（robocopy $LASTEXITCODE）" }
+          $rc = $LASTEXITCODE
+          # robocopy 的 0–7 都是成功，且 pwsh 会把 LASTEXITCODE 带成步骤退出码
+          $global:LASTEXITCODE = 0
+          if ($rc -ge 8) { throw "复制源码失败（robocopy $rc）" }
           "源码目录: $($top.Name)"
-          if (-not (Test-Path 'Cargo.toml')) { throw '工作目录里没有 Cargo.toml' }
+          if (-not (Test-Path (Join-Path $env:GITHUB_WORKSPACE 'Cargo.toml'))) { throw '工作目录里没有 Cargo.toml' }
 
       - name: 安装 Rust
         uses: dtolnay/rust-toolchain@master
