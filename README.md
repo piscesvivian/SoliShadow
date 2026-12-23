@@ -43,12 +43,12 @@ cargo run --release -p solune-cli -- scan D:\Photos --min-size 64k --csv dups.cs
 --confirm sample|full|byte  采样确认（默认）/ 全量确认 / 全量+逐字节
 --window 8k|16k|32k|64k     前缀窗口（默认 8k）
 --index <文件>              哈希索引缓存，命中就不读盘
---csv <文件>                导出重复组（group, path, size, mtime, blake3, decision）
+--csv <文件>                导出逐文件结果（列：group, role, size, hash, path）
 --images-only               只比对图片（枚举阶段跳过其他类型）
 --no-mft                    不用 NTFS 直读，强制目录遍历
 --follow                    跟随符号链接
---top N                     终端只列前 N 组（0 = 全部）
--v                          打印文件流水（每个文件被淘汰的原因）
+--top N                     终端只列前 N 组（默认 20，0 = 全部）
+--verbose / -v              打印文件流水（每个文件被淘汰的原因）
 ```
 
 ### 配置文件
