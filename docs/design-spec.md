@@ -402,12 +402,30 @@ pwsh tools\make-icon.ps1
 
 
 ```
-solune-core     枚举、索引、去重阶梯（纯 Rust，可 CLI / 可测试）
-solune-index    本地索引（SQLite/WAL）+ USN 增量
-solune-image    缩略图与相似图（解码、缓存、感知哈希）
-solune-hash     BLAKE3 / XXH3 封装，I/O 调度与限速
-solune-ui       GPUI 应用（gpui-kit）
+crates/solune-core     查重内核（不认识 UI，也不认识"删除"）
+  enumerate.rs         T1 枚举 + 按大小分桶 + 只比对图片
+  volume.rs            NTFS 直读：ntfs-reader 扫 $MFT（大小 / 时间 / 硬链接 / 路径），失败回退遍历
+  device.rs            介质探测（NVMe / SSD / HDD / USB / 网络）与并发策略
+  hash.rs              前缀窗口 / 全量 BLAKE3 / 逐字节复核
+  ladder.rs            T1→T4 流水编排，按设备分 rayon 池，分阶段进度回调
+  naming.rs            "谁是原件"排序（无副本标记、名字短、目录浅）
+  similar.rs           相似图指纹（dHash）、汉明距离、BK-tree 领队聚类
+  index.rs             DUPIDX 索引读写
+crates/solune-index    SQLite 索引缓存（files 表 + 四个索引）
+crates/solune-cli      solune 命令行，先让流水端到端可见
+crates/solune-app      GPUI 桌面端（设置 / 进度 / 结果 / 缓存 / 相似 / 对比）
+  app.rs, app/*        外壳、导航、页头、规则栏、执行条、标题栏、对话框、右键菜单
+  pages/*              setup / progress / results / cache / settings / sim / compare，一页一目录
+  components/*         card、field_row、segmented、status_tag、file_card、group_row 等共用件
+  services/*           config / scan / verdict / delete / index / reveal
+  state/*              扫描输入、判定（规则链 + 手动覆盖）、历史栈、过期、选择、轮询
+  其余                 similar.rs（解码管道）、thumbs.rs（320 px 缓存）、brand.rs、palette.rs、i18n.rs、prefs.rs、ops.rs
+design/                交互原型（prototype.html）与图标、验收样张
+docs/design-spec.md    本文档
+tools/                 make-icon / pack / shots / accept 与各 bench
 ```
+
+索引有两层：`solune-index`（SQLite，`files` 表 + 四个索引，见 §8.12）与 `solune-core/index.rs`（`DUPIDX` 二进制账本，按 `路径 + 大小 + mtime` 命中）。CLI 的 `--index` 走后者；桌面端缓存页两套都能清。
 
 ### 8.2 枚举：规模问题的正解
 
@@ -506,6 +524,15 @@ T4 逐字节复核       只对"即将删除"的文件对着保留项复核，�
 同样 2.1 TB 的墙钟时间：NVMe（5 GB/s）≈ 7 分钟；SATA SSD（550 MB/s）≈ 64 分钟；HDD（150 MB/s）≈ 4 小时；USB 2.0（30 MB/s）≈ 19 小时。
 
 结论：**"100 万文件 10 分钟" 只在 NVMe 上成立，前提还是全量哈希**；SATA SSD 需 "先出采样结果、后台补全量"；HDD 与 USB 必须提供**信任级模式**（T2 + EXIF 缩略图 / 像素确认，跳过 T3），并在 UI 标注置信级别（采样确认 / 全量确认 / 逐字节）。参考量级：fclones 在 1.46 M 文件 / 316 GB / NVMe 上 34.6 秒完成，czkawka 同数据 2 分 09 秒。
+
+**实测（本机 NVMe，release，文件已在页缓存里）**：
+
+| 数据集 | 读取量 | 耗时 |
+| --- | --- | --- |
+| 500 × 1 MiB（250 组重复，50% 重复率） | 前缀 31.2 MB / 全量 500.0 MB | 0.15 s → 3.5 GB/s，3.4k 文件/s |
+| 8000 × 4 KiB（4000 组重复，`--min-size 1k`） | 前缀主导 | 0.38 s → 约 2.1 万文件/秒 |
+
+小文件那批折算 100 万文件约 50 s（枚举与前缀阶段主导）；大文件场景受介质带宽约束，NVMe 上 1 GiB/s 的 BLAKE3 吞吐意味着 600 GB 素材约 10 分钟，USB 2.0 上应先只跑前缀（`--confirm sample` 每文件只读一个前缀窗口，默认 8 KB）。
 
 ### 8.5 介质自适应
 
@@ -685,6 +712,26 @@ prefix_hash(32B, 覆盖字节数) | full_hash(32B, 算法版本) | extent_finger
 
 ***
 
+### 8.13 依赖选型
+
+| crate | 版本 | 用途 | 结论 |
+| --- | --- | --- | --- |
+| gpui | 0.3.0 | GPU 渲染与桌面窗口（Zed） | 采用（经 gpui-kit 引入） |
+| gpui-kit | 1.0.0 | 组件与主题（longbridge） | 采用 |
+| blake3 | 1.x | 内容哈希 | 采用，单块工作量小于 SHA-256 且可并行 |
+| rayon | 1.x | 阶段内并行 | 采用 |
+| walkdir | 2.x | 目录枚举 | 采用（v1 够用） |
+| rfd | 0.17.2 | 文件夹选择框 | 采用 |
+| trash | 5.2.9 | 移入回收站 | 采用，删除只走回收站 |
+| rusqlite | 0.37 | 索引缓存（bundled） | 采用，见 §8.12 与 `tools/index-bench` |
+| jwalk | 0.9.0 | 并行遍历 | 未采用：crates.io 已标注 "Use dua-core instead" |
+| ntfs-reader | 0.6 | 活卷 `$MFT` 直读（Windows only） | 采用，见 §8.2 的四候选对比 |
+| mft | 0.11 | 解析导出的 `$MFT` 流 | 未采用：没有活卷层，要自写"打开卷 → 连续 `$MFT`"适配 |
+| ntfs-core | 0.10 | 纯 Rust NTFS 解析（任意 `Read+Seek`） | 未采用：卷层仍需自建，活卷读取不在范围内 |
+| image | 0.25 | 解码 / 缩略图 / 相似图 | 采用（仅应用层与 CLI，内核不认格式） |
+
+***
+
 ## 9. 验收标准
 
 
@@ -706,6 +753,8 @@ prefix_hash(32B, 覆盖字节数) | full_hash(32B, 算法版本) | extent_finger
 * **可回退（页面级）**：设置 / 扫描 / 结果三个页面随时可切回，回退不丢状态；改过配置的结果必须被标为过期、导航项带标记、且禁止直接执行删除。
 
 * **可复扫（缓存）**：删完再扫同一批文件，读盘字节为 0（仅枚举）；命中率与免读字节在缓存页可见；失效原因逐条列出；索引可一键重建。
+
+**自动化覆盖**：`cargo test --workspace` 41 个用例——完全重复识别、最小文件过滤、跨目录归并、建议保留排序、**前缀相同但后半段不同必须分开**（采样模式会误判，这正是它只能当快速模式的原因）、64 KiB 以内文件不重复读第二遍、只比对图片的过滤与计数、索引命中免读字节、跨位置分设备队列仍能配对、相似图解码与聚类、NTFS 直读不可用时回退、规则链像素优先级，另有 hash / naming / 索引 roundtrip / 缩略图生成 / MFT 路径还原与根过滤 / config.toml 读写与未知节保留 / ops.log JSON Lines 读写与坏行跳过 等单测。界面侧另有 `tools/accept.ps1`（约 40 条断言）与离屏抓图核对。
 
 
 
