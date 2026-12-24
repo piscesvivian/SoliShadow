@@ -105,24 +105,30 @@ pub fn migrate_legacy_dir() {
         let Some(base) = std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from) else {
             return;
         };
-        let new = base.join("solishadow");
-        if new.exists() {
-            return;
-        }
-        for legacy in ["solune", "dupfind"] {
-            let old = base.join(legacy);
-            if !old.exists() {
-                continue;
-            }
-            if std::fs::rename(&old, &new).is_ok() {
-                return;
-            }
-            // 跨卷或被占用时退一步：至少别把设置丢了，缓存下次重扫。
-            let _ = std::fs::create_dir_all(&new);
-            let _ = std::fs::copy(old.join("config.toml"), new.join("config.toml"));
-            return;
-        }
+        migrate_into(&base);
     });
+}
+
+/// `migrate_legacy_dir` 的可测内核：把 `base` 下的旧名目录搬到 `base/solishadow`。
+/// 返回是否真的搬了东西（新目录已存在、或一个旧目录都没有时返回 false）。
+fn migrate_into(base: &Path) -> bool {
+    let new = base.join("solishadow");
+    if new.exists() {
+        return false;
+    }
+    for legacy in ["solune", "dupfind"] {
+        let old = base.join(legacy);
+        if !old.exists() {
+            continue;
+        }
+        if std::fs::rename(&old, &new).is_ok() {
+            return true;
+        }
+        // 跨卷或被占用时退一步：至少别把设置丢了，缓存下次重扫。
+        let _ = std::fs::create_dir_all(&new);
+        return std::fs::copy(old.join("config.toml"), new.join("config.toml")).is_ok();
+    }
+    false
 }
 
 pub(crate) fn base_dir() -> std::path::PathBuf {
@@ -366,5 +372,78 @@ mod tests {
         write_config_in(&dir, &cfg_with(ThemePref::Auto, false, &[weird])).unwrap();
         assert_eq!(read_config(&dir).protected.dirs, vec![PathBuf::from(weird)]);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod migrate_tests {
+    use super::migrate_into;
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static N: AtomicUsize = AtomicUsize::new(0);
+
+    /// 每个用例一个独立空目录，避免互相看见。
+    fn scratch(tag: &str) -> PathBuf {
+        let n = N.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("solishadow-mig-{}-{}-{n}", std::process::id(), tag));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("建临时目录");
+        dir
+    }
+
+    fn plant(base: &Path, name: &str) {
+        let dir = base.join(name);
+        std::fs::create_dir_all(&dir).expect("建旧目录");
+        std::fs::write(dir.join("config.toml"), b"lang = \"en\"\n").expect("写配置");
+        std::fs::write(dir.join("ops.log"), b"old\n").expect("写日志");
+    }
+
+    #[test]
+    fn moves_solune_wholesale() {
+        let base = scratch("solune");
+        plant(&base, "solune");
+        assert!(migrate_into(&base));
+        assert!(!base.join("solune").exists(), "旧目录应被搬走");
+        assert!(base.join("solishadow").join("config.toml").exists());
+        assert!(base.join("solishadow").join("ops.log").exists(), "缓存也要跟着走");
+    }
+
+    #[test]
+    fn falls_back_to_dupfind() {
+        let base = scratch("dupfind");
+        plant(&base, "dupfind");
+        assert!(migrate_into(&base));
+        assert!(base.join("solishadow").join("config.toml").exists());
+        assert!(!base.join("dupfind").exists());
+    }
+
+    #[test]
+    fn prefers_newer_name_when_both_exist() {
+        let base = scratch("both");
+        plant(&base, "solune");
+        plant(&base, "dupfind");
+        assert!(migrate_into(&base));
+        assert!(!base.join("solune").exists(), "应优先搬 solune");
+        assert!(base.join("dupfind").exists(), "dupfind 不该被动");
+        // 搬过来的是 solune 那份
+        let conf = std::fs::read_to_string(base.join("solishadow").join("config.toml")).unwrap();
+        assert!(conf.contains("lang"));
+    }
+
+    #[test]
+    fn does_nothing_when_target_exists() {
+        let base = scratch("exists");
+        plant(&base, "solune");
+        std::fs::create_dir_all(base.join("solishadow")).unwrap();
+        assert!(!migrate_into(&base));
+        assert!(base.join("solune").exists(), "已有新目录时不许覆盖");
+    }
+
+    #[test]
+    fn does_nothing_when_no_legacy() {
+        let base = scratch("empty");
+        assert!(!migrate_into(&base));
+        assert!(!base.join("solishadow").exists());
     }
 }
