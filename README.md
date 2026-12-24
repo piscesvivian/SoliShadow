@@ -14,11 +14,11 @@
 
 ## 用法
 
-发行版只有一个文件 `solishadow-x86_64-0.2.0.exe`：**双击 = 图形界面，带参数 = 命令行**。
+发行版只有一个文件 `solishadow-x86_64-0.2.1.exe`：**双击 = 图形界面，带参数 = 命令行**。
 
 ### 图形界面
 
-双击 `solishadow-x86_64-0.2.0.exe`（开发时 `cargo run -p solishadow-app`）。四步走完一次清理：
+双击 `solishadow-x86_64-0.2.1.exe`（开发时 `cargo run -p solishadow-app`）。四步走完一次清理：
 
 1. **扫描设置**：拖入或选择要扫的目录，可加多个位置；位置行右侧的锁形按钮＝把该目录设成保护区（命中永不计入待删）。选最小文件与确认级别，右侧「预计开销」给出候选数与预估耗时。
 2. **扫描进度**：四段台账（枚举 / 前缀 / 全量 / 复核）各有自己的分母，随时可暂停、可「停止并查看已有结果」。
@@ -32,7 +32,7 @@
 同一个 exe，加参数就是命令行（在 PowerShell 里用 `.\` 前缀）：
 
 ```powershell
-.\solishadow-x86_64-0.2.0.exe scan D:\Photos --min-size 64k --csv dups.csv
+.\solishadow-x86_64-0.2.1.exe scan D:\Photos --min-size 64k --csv dups.csv
 ```
 
 只认子命令（`scan`），没有 `--help` / `--version`；参数不对会打印用法并以退出码 2 结束。

@@ -109,24 +109,51 @@ pub fn migrate_legacy_dir() {
     });
 }
 
-/// `migrate_legacy_dir` 的可测内核：把 `base` 下的旧名目录搬到 `base/solishadow`。
-/// 返回是否真的搬了东西（新目录已存在、或一个旧目录都没有时返回 false）。
+/// `migrate_legacy_dir` 的可测内核：把 `base` 下的旧名目录并到 `base/solishadow`。
+/// 返回是否真的搬了东西（一个旧目录都没有、或旧目录里没有可搬的项时返回 false）。
+///
+/// 分两种情况：
+/// - 新目录还不存在：整目录一次 rename，最快，索引和缩略图连 inode 都不动；
+/// - 新目录已经存在（用户先跑过一次新版本）：逐项搬**缺的**文件，已有的绝不覆盖
+///   （例外：对面是 0 字节的占位文件就换掉）。这样旧配置、旧索引不会因为
+///   "新目录里已经有几个缩略图" 就整份丢掉。
 fn migrate_into(base: &Path) -> bool {
     let new = base.join("solishadow");
-    if new.exists() {
-        return false;
-    }
     for legacy in ["solune", "dupfind"] {
         let old = base.join(legacy);
         if !old.exists() {
             continue;
         }
-        if std::fs::rename(&old, &new).is_ok() {
+        if !new.exists() && std::fs::rename(&old, &new).is_ok() {
             return true;
         }
-        // 跨卷或被占用时退一步：至少别把设置丢了，缓存下次重扫。
-        let _ = std::fs::create_dir_all(&new);
-        return std::fs::copy(old.join("config.toml"), new.join("config.toml")).is_ok();
+        if std::fs::create_dir_all(&new).is_err() {
+            return false;
+        }
+        let mut moved = false;
+        let Ok(entries) = std::fs::read_dir(&old) else {
+            return moved;
+        };
+        for entry in entries.flatten() {
+            let from = entry.path();
+            let to = new.join(entry.file_name());
+            if to.exists() {
+                let empty_target = std::fs::metadata(&to).map(|m| m.len() == 0).unwrap_or(false);
+                if !empty_target {
+                    continue;
+                }
+                let _ = std::fs::remove_file(&to);
+            }
+            if std::fs::rename(&from, &to).is_ok() {
+                moved = true;
+            } else if std::fs::copy(&from, &to).is_ok() {
+                // 跨卷或被占用：复制一份，缓存下次重扫也无所谓。
+                moved = true;
+            }
+        }
+        // 只删空目录，搬不动的（被占用的文件）原地留着。
+        let _ = std::fs::remove_dir(&old);
+        return moved;
     }
     false
 }
@@ -432,12 +459,33 @@ mod migrate_tests {
     }
 
     #[test]
-    fn does_nothing_when_target_exists() {
+    fn merges_into_existing_target_without_overwriting() {
         let base = scratch("exists");
         plant(&base, "solune");
-        std::fs::create_dir_all(base.join("solishadow")).unwrap();
-        assert!(!migrate_into(&base));
-        assert!(base.join("solune").exists(), "已有新目录时不许覆盖");
+        let new = base.join("solishadow");
+        std::fs::create_dir_all(&new).unwrap();
+        // 新目录里已经有自己的一份缩略图，旧目录里的配置还是该搬过来
+        std::fs::write(new.join("thumbs.jpg"), b"new").unwrap();
+        std::fs::write(new.join("config.toml"), b"lang = \"zh\"\n").unwrap();
+        assert!(migrate_into(&base));
+        // 已有的 config.toml 不被旧值覆盖
+        let conf = std::fs::read_to_string(new.join("config.toml")).unwrap();
+        assert!(conf.contains("zh"), "新配置不许被旧配置覆盖");
+        // 缺的项要补上
+        assert!(new.join("ops.log").exists(), "旧日志应补进来");
+        assert!(new.join("thumbs.jpg").exists());
+    }
+
+    #[test]
+    fn replaces_empty_placeholder() {
+        let base = scratch("placeholder");
+        plant(&base, "solune");
+        let new = base.join("solishadow");
+        std::fs::create_dir_all(&new).unwrap();
+        std::fs::write(new.join("config.toml"), b"").unwrap();
+        assert!(migrate_into(&base));
+        let conf = std::fs::read_to_string(new.join("config.toml")).unwrap();
+        assert!(conf.contains("lang"), "0 字节占位应被旧配置替换");
     }
 
     #[test]

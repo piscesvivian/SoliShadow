@@ -9,7 +9,7 @@
 #   3. 打印体积。
 #
 # 这一个 exe 两种用法：双击 = 图形界面；带参数 = 命令行
-# （`solishadow-x86_64-0.2.0.exe scan D:\Photos`）。
+# （`solishadow-x86_64-0.2.1.exe scan D:\Photos`）。
 param(
     [switch]$SkipBuild
 )

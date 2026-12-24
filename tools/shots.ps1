@@ -9,7 +9,8 @@ param(
     [string]$Exe = "target\debug\solishadow.exe",
     [string]$OutDir = "docs\screenshots",
     [string]$Size = "1920x1080",
-    [int]$Width = 1920
+    [int]$Width = 1920,
+    [ValidateSet('zh', 'en')][string]$Lang = 'zh'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -43,7 +44,7 @@ foreach ($name in $pages.Keys) {
     $env:GPUI_KIT_DRIVER_SIZE = $Size
     $env:SOLISHADOW_QUIET = '1'
     $env:SOLISHADOW_THEME = 'light'
-    $env:SOLISHADOW_LANG = 'zh'
+    $env:SOLISHADOW_LANG = $Lang
     $env:SOLISHADOW_PAGE = $spec.Page
     foreach ($k in 'SOLISHADOW_DEMO_SETUP', 'SOLISHADOW_DEMO_RESULTS', 'SOLISHADOW_DEMO_PROGRESS', 'SOLISHADOW_DEMO_CACHE') {
         Remove-Item "Env:$k" -ErrorAction SilentlyContinue
