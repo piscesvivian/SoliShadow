@@ -232,7 +232,7 @@ fn cmd_run(f: &Flags) -> Result<(), String> {
     let sizes: Vec<u64> = recs.iter().map(|r| r.size).collect();
     let bytes_total: u64 = sizes.iter().sum();
 
-    let media = solune_core::device::detect(&dir);
+    let media = solishadow_core::device::detect(&dir);
     println!(
         "== 介质 {} · 文件 {} · 合计 {} · seed {}",
         media.label(),
@@ -345,7 +345,7 @@ fn cmd_run(f: &Flags) -> Result<(), String> {
         "bytes": bytes_total,
         "repeat": repeat,
         "truth": truth.is_some(),
-        "prefix_len_product": solune_core::PREFIX_LEN,
+        "prefix_len_product": solishadow_core::PREFIX_LEN,
         "concurrency": media.concurrency(),
         "quality": q.iter().map(|x| serde_json::json!({
             "window": x.window,
@@ -415,7 +415,7 @@ fn cmd_probe_media(f: &Flags) -> Result<(), String> {
             None => break,
         }
     }
-    let media = solune_core::device::detect(&probe);
+    let media = solishadow_core::device::detect(&probe);
     println!(
         "{} → {}（并发 {} · 前缀 {} KiB）",
         probe.display(),

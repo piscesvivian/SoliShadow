@@ -1,0 +1,19 @@
+[package]
+name = "solishadow-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "枚举 / 分组 / 前缀与全量校验的查重内核（不含 UI）"
+
+[dependencies]
+blake3.workspace = true
+rayon.workspace = true
+walkdir.workspace = true
+# 哈希索引的存储层（SQLite）。枚举、哈希算法仍在 core，存储与查询在那一层。
+solishadow-index.workspace = true
+
+# NTFS 直读：活卷上的 $MFT 扫描、硬链接、USN 日志都交给成熟实现，
+# 不再手写 kernel32 FFI（评估见 src/volume.rs 模块注释）。
+[target.'cfg(windows)'.dependencies]
+ntfs-reader = "0.6"

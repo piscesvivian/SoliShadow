@@ -2,11 +2,11 @@
 #   1) 优先把窗口挪到屏幕外（-4000,-4000）再抓，抓完关掉，全程不出现在用户眼前；
 #   2) 抓法按可靠度降级：PrintWindow(PW_RENDERFULLCONTENT) → BitBlt(窗口 DC) → 全屏 CopyFromScreen。
 # 用法：
-#   .\shot-window.ps1 -Exe .\target\debug\solune-app.exe -Out shot.png -WaitMs 2500
+#   .\shot-window.ps1 -Exe .\target\debug\solishadow-app.exe -Out shot.png -WaitMs 2500
 #   .\shot-window.ps1 -Out shot.png -TargetPid 1234        # 抓已在跑的进程
 param(
     [string]$Exe,
-    [string]$Out = "$env:TEMP\solune-shot.png",
+    [string]$Out = "$env:TEMP\solishadow-shot.png",
     [int]$WaitMs = 2500,
     [int]$TargetPid,
     [switch]$KeepOffscreen,   # 挪出屏幕后不挪回来（用于无人值守批量抓图）

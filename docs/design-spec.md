@@ -1,4 +1,4 @@
-# 壹影 · Solune ・设计说明 v1
+# 孤影 · SoliShadow ・设计说明 v1
 
 > 目标：面向 1000 万级文件、10 万 + 重复组、50%–70% 重复率的本地查重工具，图片优先。
 > 交互主张：
@@ -81,7 +81,7 @@
 
 
 ```
-┌ 标题栏 壹影 · 图片去重 ──────────────────────── 主题/窗口控制 ┐
+┌ 标题栏 孤影 · 图片去重 ──────────────────────── 主题/窗口控制 ┐
 ├────┬───────────────────────────────────────────────────────┤
 │ 导 │ 工具条  [重复图片 6 组][重复文件 12 组]  用时…  搜索  重新扫描 │
 │ 航 │ 保留策略 ①无副本标记 ②文件名更短 ③受保护文件夹 ④像素更高 ⑤更早 │
@@ -284,7 +284,7 @@ Czkawka 这类工具的失败不在速度，而在**不可诊断性**：扫完�
 
 规则：
 
-* 保护区落在 `%LOCALAPPDATA%\solune\config.toml` 的 `[protected] dirs`（与外观、语言同一个文件，`serde` + `toml` 读写）；原型刷新即回默认，应用里必须落盘。
+* 保护区落在 `%LOCALAPPDATA%\solishadow\config.toml` 的 `[protected] dirs`（与外观、语言同一个文件，`serde` + `toml` 读写）；原型刷新即回默认，应用里必须落盘。
 
 * 匹配语义是**前缀匹配**：保护 `D:\Photos` 即覆盖其所有子目录。位置行锁的开关态只看该位置根目录是否在集合里，避免父子重叠时状态含混。
 
@@ -364,8 +364,8 @@ pwsh tools\make-icon.ps1
 
 - `design/icon/app-icon-{16,24,32,48,64,128,256}.png`
 - `design/icon/app-icon.svg`（内嵌位图，给设计稿 / 文档引用）
-- `crates/solune-app/assets/app-icon.ico`（7 帧；`build.rs` 把 ICO 编进 exe 资源，任务栏、Alt+Tab 取它）
-- `crates/solune-app/assets/brand-icon.png`（256 px，标题栏左上角那枚 20 px 圆角标用它，与 exe 资源同源；`src/brand.rs` 首次运行时落盘到 `%LOCALAPPDATA%\solune\brand-icon.png`，因为 GPUI 的 `img()` 只认路径）
+- `crates/solishadow-app/assets/app-icon.ico`（7 帧；`build.rs` 把 ICO 编进 exe 资源，任务栏、Alt+Tab 取它）
+- `crates/solishadow-app/assets/brand-icon.png`（256 px，标题栏左上角那枚 20 px 圆角标用它，与 exe 资源同源；`src/brand.rs` 首次运行时落盘到 `%LOCALAPPDATA%\solishadow\brand-icon.png`，因为 GPUI 的 `img()` 只认路径）
 
 早期探索稿——取景框、S 双曝、壹字标、三撇系列——都留档在 `design/icon/` 下各自的子目录里。
 
@@ -402,7 +402,7 @@ pwsh tools\make-icon.ps1
 
 
 ```
-crates/solune-core     查重内核（不认识 UI，也不认识"删除"）
+crates/solishadow-core     查重内核（不认识 UI，也不认识"删除"）
   enumerate.rs         T1 枚举 + 按大小分桶 + 只比对图片
   volume.rs            NTFS 直读：ntfs-reader 扫 $MFT（大小 / 时间 / 硬链接 / 路径），失败回退遍历
   device.rs            介质探测（NVMe / SSD / HDD / USB / 网络）与并发策略
@@ -411,9 +411,9 @@ crates/solune-core     查重内核（不认识 UI，也不认识"删除"）
   naming.rs            "谁是原件"排序（无副本标记、名字短、目录浅）
   similar.rs           相似图指纹（dHash）、汉明距离、BK-tree 领队聚类
   index.rs             DUPIDX 索引读写
-crates/solune-index    SQLite 索引缓存（files 表 + 四个索引）
-crates/solune-cli      命令行的库（`main_entry`）：只出逻辑，不单独出二进制
-crates/solune-app      GPUI 桌面端（设置 / 进度 / 结果 / 缓存 / 相似 / 对比），产出唯一可执行文件 solune.exe
+crates/solishadow-index    SQLite 索引缓存（files 表 + 四个索引）
+crates/solishadow-cli      命令行的库（`main_entry`）：只出逻辑，不单独出二进制
+crates/solishadow-app      GPUI 桌面端（设置 / 进度 / 结果 / 缓存 / 相似 / 对比），产出唯一可执行文件 solishadow.exe
   app.rs, app/*        外壳、导航、页头、规则栏、执行条、标题栏、对话框、右键菜单
   pages/*              setup / progress / results / cache / settings / sim / compare，一页一目录
   components/*         card、field_row、segmented、status_tag、file_card、group_row 等共用件
@@ -425,7 +425,7 @@ docs/design-spec.md    本文档
 tools/                 make-icon / pack / shots / accept 与各 bench
 ```
 
-索引有两层：`solune-index`（SQLite，`files` 表 + 四个索引，见 §8.12）与 `solune-core/index.rs`（`DUPIDX` 二进制账本，按 `路径 + 大小 + mtime` 命中）。CLI 的 `--index` 走后者；桌面端缓存页两套都能清。
+索引有两层：`solishadow-index`（SQLite，`files` 表 + 四个索引，见 §8.12）与 `solishadow-core/index.rs`（`DUPIDX` 二进制账本，按 `路径 + 大小 + mtime` 命中）。CLI 的 `--index` 走后者；桌面端缓存页两套都能清。
 
 ### 8.2 枚举：规模问题的正解
 
@@ -441,7 +441,7 @@ tools/                 make-icon / pack / shots / accept 与各 bench
 
 * **索引落盘**：SQLite，主键 `(volume_serial, file_id)`，存 `path_hash, name, size, mtime, parent_id`。1000 万文件约 1–2 GB。
 
-**当前实现**（`solune-core/volume.rs`）：底层格式解析交给 [`ntfs-reader`](https://crates.io/crates/ntfs-reader) 0.6，不再手写 kernel32 FFI。`Volume::new(r"\\.\C:")` 打开活卷，`MftScan` 按数据运行分块读 `$MFT`（含碎片），每条记录直接给出大小、时间戳、属性与硬链接；路径用 `MftChunk::resolve_path` 拼回，再用扫描根做前缀过滤。`hard_links()` 与 `FindFirstFileNameW` 口径一致（排除 DOS 8.3 别名），所以直读与目录遍历的条目数对齐。暂停/取消在块与文件两个粒度生效，中途读卷失败返回 `None`，整轮回退目录遍历而不是交半份结果。卷句柄需要管理员权限：拿不到（非管理员）、卷不是 NTFS、或 UNC 路径时自动回退，并在设置页注明"上轮走了目录遍历"的原因。USN 增量（Journal ID + 最后 USN）能力已在 `ntfs-reader::Journal` 里具备，但本轮未接入增量缓存。
+**当前实现**（`solishadow-core/volume.rs`）：底层格式解析交给 [`ntfs-reader`](https://crates.io/crates/ntfs-reader) 0.6，不再手写 kernel32 FFI。`Volume::new(r"\\.\C:")` 打开活卷，`MftScan` 按数据运行分块读 `$MFT`（含碎片），每条记录直接给出大小、时间戳、属性与硬链接；路径用 `MftChunk::resolve_path` 拼回，再用扫描根做前缀过滤。`hard_links()` 与 `FindFirstFileNameW` 口径一致（排除 DOS 8.3 别名），所以直读与目录遍历的条目数对齐。暂停/取消在块与文件两个粒度生效，中途读卷失败返回 `None`，整轮回退目录遍历而不是交半份结果。卷句柄需要管理员权限：拿不到（非管理员）、卷不是 NTFS、或 UNC 路径时自动回退，并在设置页注明"上轮走了目录遍历"的原因。USN 增量（Journal ID + 最后 USN）能力已在 `ntfs-reader::Journal` 里具备，但本轮未接入增量缓存。
 
 **为什么是 `ntfs-reader`**（2026-12-20 对四个候选做了同口径比较）：
 
@@ -547,7 +547,7 @@ T4 逐字节复核       只对"即将删除"的文件对着保留项复核，�
 
 排序依据是 `FSCTL_GET_RETRIEVAL_POINTERS` 返回的 LCN（NTFS/FAT/exFAT/UDF/ReFS 均支持）；fclones 在 Linux 上用同一思路（按物理位置排序、HDD 默认读线程池 8,1）。USB 2.0 上要额外注意：每次 open + seek 的固定成本约 0.5–1.5 ms，100 万文件光这部分就是 8–25 分钟，所以**慢盘上 "每文件 I/O 次数" 比 "每次读多少" 更重要**。
 
-**当前实现**（`solune-core/device.rs` + `ladder.rs`）：`GetDriveTypeW` 先分可移动 / 网络 / 固定盘，固定盘再用 `IOCTL_STORAGE_QUERY_PROPERTY` 的 BusType 与 SeekPenalty 分 NVMe / SSD / HDD。并发取保守值 **NVMe 16 / SATA SSD 8 / HDD 1 / USB 4 / 网络 4**；每个扫描位置建独立 rayon 池，各设备队列互不阻塞。前缀窗口由用户选（默认 8 KiB，可选 16 / 32 / 64 KiB），整轮统一；只有显式传 0 才回退"慢盘 16 KiB / 快盘 64 KiB"的介质自动值。窗口必须统一，否则同大小桶里的指纹不可比。LCN 排序尚未接入，"排序策略" 一列仍是目标状态。
+**当前实现**（`solishadow-core/device.rs` + `ladder.rs`）：`GetDriveTypeW` 先分可移动 / 网络 / 固定盘，固定盘再用 `IOCTL_STORAGE_QUERY_PROPERTY` 的 BusType 与 SeekPenalty 分 NVMe / SSD / HDD。并发取保守值 **NVMe 16 / SATA SSD 8 / HDD 1 / USB 4 / 网络 4**；每个扫描位置建独立 rayon 池，各设备队列互不阻塞。前缀窗口由用户选（默认 8 KiB，可选 16 / 32 / 64 KiB），整轮统一；只有显式传 0 才回退"慢盘 16 KiB / 快盘 64 KiB"的介质自动值。窗口必须统一，否则同大小桶里的指纹不可比。LCN 排序尚未接入，"排序策略" 一列仍是目标状态。
 
 ### 8.6 性能预算（估算，需实测校准）
 
@@ -767,8 +767,8 @@ prefix_hash(32B, 覆盖字节数) | full_hash(32B, 算法版本) | extent_finger
 | 阶段      | 内容                                             | 产出           |
 | ------- | ---------------------------------------------- | ------------ |
 | M0（本阶段） | 设计定稿：原型 + 本文档                                  | 你确认 UI/UX 方向 |
-| M1      | `solune-core`：枚举（MFT + 回退）、大小分组、前缀 + 全量哈希、CLI | 真实数据上跑通性能预算  |
-| M2      | `solune-image`：缩略图管道 + 缓存                     | 1 万张图滚动流畅    |
+| M1      | `solishadow-core`：枚举（MFT + 回退）、大小分组、前缀 + 全量哈希、CLI | 真实数据上跑通性能预算  |
+| M2      | `solishadow-image`：缩略图管道 + 缓存                     | 1 万张图滚动流畅    |
 | M3      | GPUI 界面：三栏 + 规则引擎 + 预览 + 删除 / 撤销               | 可用 v0.9      |
 | M4      | 索引增量（USN）、相似图、操作记录持久化                          | v1.0         |
 
@@ -794,14 +794,14 @@ prefix_hash(32B, 覆盖字节数) | full_hash(32B, 算法版本) | extent_finger
 
 | 模块 | 状态 | 落点 | 说明 |
 | --- | --- | --- | --- |
-| 目录枚举 + 大小分桶 + 单例淘汰 | 完成 | `solune-core/enumerate.rs` / `volume.rs` | 通用走 walkdir；**只有扫描根是卷根时**才用 `ntfs-reader` 直读 `$MFT`（子目录直读要付整卷 MFT 的代价：4 TB USB 盘实测 110 万条记录 160 s，目录遍历同层 3.5 万文件 < 1 s）；拿不到卷句柄自动回退；每 512 文件查取消 |
-| 介质识别 | 完成 | `solune-core/device.rs` | 先读 `STORAGE_DEVICE_DESCRIPTOR.BusType`（USB 7 / NVMe 17），USB 上再问寻道惩罚区分机械盘与 SSD：移动硬盘常把自己报成 `DRIVE_FIXED`，只看 `GetDriveTypeW` 会把 4 TB USB 机械盘当内置 SATA SSD |
-| T0–T4 阶梯 | 完成 | `solune-core/ladder.rs` | 前缀 → 全量 → 逐字节；prefix 覆盖全文件时跳过全量；按设备分队列；**候选按路径排序后再读**，把慢盘上的随机寻道压成近似顺序读 |
-| BLAKE3 哈希 | 完成 | `solune-core/hash.rs` | 前缀窗口整轮统一且可选（默认 8 KiB，8/16/32/64）；未选（0）时按介质自动（USB/网络 16 KiB，其余 64 KiB）；256 KiB 读缓冲 |
-| 建议保留排序 | 完成 | `solune-core/naming.rs` | 副本标记 > 名字长度 > 目录深度 > 路径 |
-| 哈希索引缓存 | 完成 | `solune-core/index.rs` | `DUPIDX` 二进制，tmp+rename 落盘 |
-| CLI | 完成 | `solune-cli` | `scan` / `--min-size` / `--confirm` / `--window` / `--index` / `--csv` / `--top` / `--images-only` / `--no-mft` / `-v` |
-| 四页界面 + 三栏结果页 | 完成 | `solune-app/ui.rs` | 深色对齐原型，栏宽按 DIP 自适应；预览列在窗口 ≥ 1240 DIP 时出现 |
+| 目录枚举 + 大小分桶 + 单例淘汰 | 完成 | `solishadow-core/enumerate.rs` / `volume.rs` | 通用走 walkdir；**只有扫描根是卷根时**才用 `ntfs-reader` 直读 `$MFT`（子目录直读要付整卷 MFT 的代价：4 TB USB 盘实测 110 万条记录 160 s，目录遍历同层 3.5 万文件 < 1 s）；拿不到卷句柄自动回退；每 512 文件查取消 |
+| 介质识别 | 完成 | `solishadow-core/device.rs` | 先读 `STORAGE_DEVICE_DESCRIPTOR.BusType`（USB 7 / NVMe 17），USB 上再问寻道惩罚区分机械盘与 SSD：移动硬盘常把自己报成 `DRIVE_FIXED`，只看 `GetDriveTypeW` 会把 4 TB USB 机械盘当内置 SATA SSD |
+| T0–T4 阶梯 | 完成 | `solishadow-core/ladder.rs` | 前缀 → 全量 → 逐字节；prefix 覆盖全文件时跳过全量；按设备分队列；**候选按路径排序后再读**，把慢盘上的随机寻道压成近似顺序读 |
+| BLAKE3 哈希 | 完成 | `solishadow-core/hash.rs` | 前缀窗口整轮统一且可选（默认 8 KiB，8/16/32/64）；未选（0）时按介质自动（USB/网络 16 KiB，其余 64 KiB）；256 KiB 读缓冲 |
+| 建议保留排序 | 完成 | `solishadow-core/naming.rs` | 副本标记 > 名字长度 > 目录深度 > 路径 |
+| 哈希索引缓存 | 完成 | `solishadow-core/index.rs` | `DUPIDX` 二进制，tmp+rename 落盘 |
+| CLI | 完成 | `solishadow-cli` | `scan` / `--min-size` / `--confirm` / `--window` / `--index` / `--csv` / `--top` / `--images-only` / `--no-mft` / `-v` |
+| 四页界面 + 三栏结果页 | 完成 | `solishadow-app/ui.rs` | 深色对齐原型，栏宽按 DIP 自适应；预览列在窗口 ≥ 1240 DIP 时出现 |
 | 可开关规则链 + 三种排序 | 完成 | `ui.rs` / `state.rs` | 规则 ①无副本标记 ②文件名更短 ③受保护文件夹 ④像素更高 ⑤创建更早；开关后全库重算；排序：释放空间 / 副本数 / 创建时间 |
 | 手动改判与规则分离 | 完成 | `state.rs` | `overrides` 覆盖规则结果，底部固定槽位显示"手动改判 N 处 · 恢复规则结果" |
 | 保护区（位置行锁形开关） | 完成 | `pages/setup/locations.rs` / `state/delete.rs` | 扫描位置行右侧锁形开关＝唯一入口（主色底 + 图标框转 `primary-soft` + 「保护中」徽标）；规则栏去掉 `+ 保护文件夹` 与浮层，只列可关标签，空态「未设置 · 在扫描位置行点锁形按钮」；预览面板保留就地保护；落盘 `config.toml` 的 `[protected] dirs` |
@@ -816,7 +816,7 @@ prefix_hash(32B, 覆盖字节数) | full_hash(32B, 算法版本) | extent_finger
 | 右键菜单 | 完成 | `ui/results.rs` / `ui.rs` | 在资源管理器显示 / 复制路径 / 保护此文件夹；预览区另有"…"入口 |
 | 对比视图 | 完成 | `ui.rs` | 拖动分割 + 并排，缩略图条选 A/B |
 | 缩略图管道 | 完成 | `thumbs.rs` | 320 px JPEG，blake3 键，按需生成 |
-| 本机配置 | 完成 | `prefs.rs` | 外观 / 语言 / 保护区统一进 `%LOCALAPPDATA%\solune\config.toml`（`serde` + `toml`，分节可手改，未知节保存时保留）；旧的 `prefs.txt` / `protected.txt` 已删除 |
+| 本机配置 | 完成 | `prefs.rs` | 外观 / 语言 / 保护区统一进 `%LOCALAPPDATA%\solishadow\config.toml`（`serde` + `toml`，分节可手改，未知节保存时保留）；旧的 `prefs.txt` / `protected.txt` 已删除 |
 | 回收站删除 | 完成 | `state.rs`（`trash`） | 只走回收站，不做永久删除 |
 | 删除后撤销 + 操作记录 | 完成 | `ops.rs` | 执行后可从回收站按记录还原；记录是 JSON Lines（`serde_json`，批次时间 / 原路径 / 回收站条目 / 文件数 / 字节数），追加写 + fsync，坏行跳过，下次启动仍可还原 |
 | 扫描页四段台账 + 文件流水 | 完成 | `ui/progress.rs` | 四段各自分母、吞吐柱、产出、事件、固定底栏；支持暂停/继续/停止 |
@@ -833,7 +833,7 @@ prefix_hash(32B, 覆盖字节数) | full_hash(32B, 算法版本) | extent_finger
 
 界面按本文与 `design/prototype.html` 实现，下面这些是实现阶段才定下来、原型里没有的事实，按界面单元归档。
 
-**启动**：`cargo run -p solune-app`。发行版只有一个 `solune.exe`：不带参数 = 界面，带 `scan ...` 等参数 = 命令行（进程是 GUI 子系统，从终端调用时沿用父进程继承来的 stdout，不额外挂控制台）。
+**启动**：`cargo run -p solishadow-app`。发行版只有一个 `solishadow.exe`：不带参数 = 界面，带 `scan ...` 等参数 = 命令行（进程是 GUI 子系统，从终端调用时沿用父进程继承来的 stdout，不额外挂控制台）。
 
 **几何锚点**（与 §4 的尺寸约束配套）：左侧导航 56 px（带完成与过期标记）、页头 104 px、结果页工具条（图片/文件页签、搜索、撤销/重做、重新扫描）、规则栏 43 px、三栏结果页（组列表 / 组内卡片 / 预览，窗口 ≥1240 DIP 时出现预览）、底部执行条 56 px（统计块 + 固定改判槽位 + 撤销/重做/全部保留/移入回收站）。
 
@@ -843,7 +843,7 @@ prefix_hash(32B, 覆盖字节数) | full_hash(32B, 算法版本) | extent_finger
 - **相似图片**：结果页第三个页签。精确重复之后按 64 位 dHash 聚类（汉明 ≤ 8），卡片显示与领队的相似度百分比与尺寸。相似组字节不同，**不进删除队列**，只提供显示 / 复制路径 / 保护文件夹。
 - **配置改动 = 结果过期**：最小文件 / 确认级别 / 只比对图片改动后，结果页出现琥珀条、导航带标记、执行按钮禁用，可一键还原配置或重新扫描。索引 / MFT 开关只影响速度，不标过期。
 - **边扫边看**：扫描中结果页顶部有 38 px dock，已确认的组实时出现；中止后诊断条给出阶段、已读量、"为什么是空的"闸门清单与已有结果 CSV 导出。
-- **保护区落盘**：写进 `%LOCALAPPDATA%\solune\config.toml` 的 `[protected] dirs`，目录级前缀匹配，命中即永不计入待删；设置页、规则栏浮层、预览 / 右键都能加。
+- **保护区落盘**：写进 `%LOCALAPPDATA%\solishadow\config.toml` 的 `[protected] dirs`，目录级前缀匹配，命中即永不计入待删；设置页、规则栏浮层、预览 / 右键都能加。
 - **删除可回退**：执行前 dry-run，执行只进回收站，并往 `ops.log` 追加一条 JSON Lines 记录（批次时间 / 原路径 / 回收站条目 / 文件数 / 字节数）；结果页与缓存页都能按记录把这一批从回收站还原，重启后仍可还原。
 - **快捷键**：J/K 切组、X 改判、1–9 选组内文件、Ctrl+Z / Ctrl+Shift+Z 撤销重做、Esc 关浮层；搜索框聚焦时自动让位。
 - **排序**：结果页支持释放空间 / 副本数 / 创建时间（组内最早 mtime）三种，只改显示顺序，不动判定结果。

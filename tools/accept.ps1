@@ -1,8 +1,8 @@
-# solune 桌面端的 driver 验收。
+# solishadow 桌面端的 driver 验收。
 #
 # 用 gpui-kit 的 driver（`GPUI_KIT_DRIVER=stdin`）驱动真实窗口：命令走子进程 stdin，
 # 结果是一行一条 JSON，断言按元素 id / 无障碍标签做，不截屏、不动系统指针。
-# 窗口靠 SOLUNE_QUIET 直接建在屏幕外（不抢焦点）；不能用 show:false 藏起来——
+# 窗口靠 SOLISHADOW_QUIET 直接建在屏幕外（不抢焦点）；不能用 show:false 藏起来——
 # Windows 没有离屏渲染器，隐藏窗口拿不到有效视口，布局全是 0。
 #
 # 用法：
@@ -10,7 +10,7 @@
 #   pwsh tools\accept.ps1 -NoBuild            # 复用已有 debug 二进制
 #   pwsh tools\accept.ps1 -Keep               # 保留临时目录（demo 文件、prefs、索引）
 param(
-    [string]$Exe = "target\debug\solune.exe",
+    [string]$Exe = "target\debug\solishadow.exe",
     [switch]$NoBuild,
     [switch]$Keep
 )
@@ -20,8 +20,8 @@ $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
 if (-not $NoBuild) {
-    Write-Host "== cargo build -p solune-app --features driver"
-    & cargo build -p solune-app --features driver
+    Write-Host "== cargo build -p solishadow-app --features driver"
+    & cargo build -p solishadow-app --features driver
     if ($LASTEXITCODE -ne 0) { throw "构建失败" }
 }
 $exePath = if ([IO.Path]::IsPathRooted($Exe)) { $Exe } else { Join-Path $root $Exe }
@@ -29,7 +29,7 @@ if (-not (Test-Path -LiteralPath $exePath)) { throw "找不到 $exePath" }
 
 # ── 造数据：3 组重复（每组 2 份）+ 1 个独苗 ─────────────────────────────
 # 默认最小文件 64 KiB，所以每组都造在 64 KiB 以上；独苗尺寸唯一，T1 就被淘汰。
-$work = Join-Path $env:TEMP ("solune-accept-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$work = Join-Path $env:TEMP ("solishadow-accept-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $demo = Join-Path $work 'photos'
 $local = Join-Path $work 'localappdata'
 # 保护区那个目录不放重复文件：它只是给规则栏的保护区标签一条记录，
@@ -55,19 +55,19 @@ $fileCount = $groupCount * 2
 
 # ── 环境：隔离 LOCALAPPDATA（prefs / 索引 / 缩略图都落在临时目录）──────
 $names = @(
-    'GPUI_KIT_DRIVER', 'GPUI_KIT_DRIVER_SIZE', 'SOLUNE_DEMO', 'SOLUNE_QUIET',
-    'SOLUNE_THEME', 'SOLUNE_LANG', 'SOLUNE_PROTECT', 'LOCALAPPDATA'
+    'GPUI_KIT_DRIVER', 'GPUI_KIT_DRIVER_SIZE', 'SOLISHADOW_DEMO', 'SOLISHADOW_QUIET',
+    'SOLISHADOW_THEME', 'SOLISHADOW_LANG', 'SOLISHADOW_PROTECT', 'LOCALAPPDATA'
 )
 $saved = @{}
 foreach ($n in $names) { $saved[$n] = [Environment]::GetEnvironmentVariable($n) }
 
 $env:GPUI_KIT_DRIVER = 'stdin'
 $env:GPUI_KIT_DRIVER_SIZE = '1200x800'
-$env:SOLUNE_DEMO = $demo
-$env:SOLUNE_PROTECT = $prot
-$env:SOLUNE_QUIET = '1'
-$env:SOLUNE_THEME = 'dark'
-$env:SOLUNE_LANG = 'zh'
+$env:SOLISHADOW_DEMO = $demo
+$env:SOLISHADOW_PROTECT = $prot
+$env:SOLISHADOW_QUIET = '1'
+$env:SOLISHADOW_THEME = 'dark'
+$env:SOLISHADOW_LANG = 'zh'
 $env:LOCALAPPDATA = $local
 
 # ── 命令表：一条命令一行，driver 按顺序一条回一行 JSON ──────────────────
@@ -291,7 +291,7 @@ try {
         Check ((Field $replies[26] 'count') -eq 1) "语言有「中文」"
 
         # 27-31. 切浅色 + 切英文：落盘 + 页头跟着变
-        $prefsFile = Join-Path $local 'solune\config.toml'
+        $prefsFile = Join-Path $local 'solishadow\config.toml'
         $prefs = if (Test-Path -LiteralPath $prefsFile) { Get-Content -LiteralPath $prefsFile -Raw } else { '' }
         Write-Host "== config.toml`n$prefs"
         Check ($prefs -match '(?m)^theme\s*=\s*"light"$') "选浅色后 config.toml theme=light"

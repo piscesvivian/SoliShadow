@@ -1,23 +1,24 @@
-# 壹影 · Solune
+# 孤影 · SoliShadow
 
 本地图片去重桌面工具：扫一遍硬盘，重复的只留一张，其余移入回收站。
-名字取自「一堆重影里，只留一道影」；英文 Solune 是 solo（唯一）与 lune（月）拼成的新词，读作 /səˈluːn/。
+中文名「孤影」取自「寒江孤影」——一堆重影里只留一道影；英文 **SoliShadow** 是 soli-（solitary / solo 的词干，唯一）与 shadow（影）拼成的新词，读作 /ˌsoʊliˈʃædoʊ/。
 
 ![结果页](docs/screenshots/results.png)
 
 界面规格、技术方案与实测数据都在 [`docs/design-spec.md`](docs/design-spec.md)；可交互原型见 [`design/prototype.html`](design/prototype.html)。
 
-> **改过名字**：本项目原叫「重影 / rust-dup-files」。现在 crate 名、二进制名、配置目录都换成了 `solune`；
-> 首次以新名启动时会把旧的 `%LOCALAPPDATA%\dupfind` 整个搬到 `%LOCALAPPDATA%\solune`，
+> **改过名字**：本项目先后叫「重影 / rust-dup-files」、「壹影 / Solune」，现在定名「孤影 / SoliShadow」。
+> crate 名、二进制名、配置目录都换成了 `solishadow`；首次以新名启动时会把旧的 `%LOCALAPPDATA%\solune`
+> 或更早的 `%LOCALAPPDATA%\dupfind` 整个搬到 `%LOCALAPPDATA%\solishadow`，
 > 索引、缩略图、保护区和外观设置都跟着走，不用重扫、也不用重设保护区。
 
 ## 用法
 
-发行版只有一个文件 `solune-x86_64-0.1.0.exe`：**双击 = 图形界面，带参数 = 命令行**。
+发行版只有一个文件 `solishadow-x86_64-0.2.0.exe`：**双击 = 图形界面，带参数 = 命令行**。
 
 ### 图形界面
 
-双击 `solune-x86_64-0.1.0.exe`（开发时 `cargo run -p solune-app`）。四步走完一次清理：
+双击 `solishadow-x86_64-0.2.0.exe`（开发时 `cargo run -p solishadow-app`）。四步走完一次清理：
 
 1. **扫描设置**：拖入或选择要扫的目录，可加多个位置；位置行右侧的锁形按钮＝把该目录设成保护区（命中永不计入待删）。选最小文件与确认级别，右侧「预计开销」给出候选数与预估耗时。
 2. **扫描进度**：四段台账（枚举 / 前缀 / 全量 / 复核）各有自己的分母，随时可暂停、可「停止并查看已有结果」。
@@ -31,11 +32,11 @@
 同一个 exe，加参数就是命令行（在 PowerShell 里用 `.\` 前缀）：
 
 ```powershell
-.\solune-x86_64-0.1.0.exe scan D:\Photos --min-size 64k --csv dups.csv
+.\solishadow-x86_64-0.2.0.exe scan D:\Photos --min-size 64k --csv dups.csv
 ```
 
 只认子命令（`scan`），没有 `--help` / `--version`；参数不对会打印用法并以退出码 2 结束。
-开发时等价写法是 `cargo run --release -p solune-app -- scan ...`。
+开发时等价写法是 `cargo run --release -p solishadow-app -- scan ...`。
 
 程序是 GUI 子系统（双击不弹控制台），所以两个终端上的差别要知道：
 
@@ -57,7 +58,7 @@
 
 ### 配置文件
 
-只有一处可编辑的设置：`%LOCALAPPDATA%\solune\config.toml`，首次启动自动生成，界面上改外观 / 语言 / 保护区都会写回这里；自己加的节保存时原样保留。
+只有一处可编辑的设置：`%LOCALAPPDATA%\solishadow\config.toml`，首次启动自动生成，界面上改外观 / 语言 / 保护区都会写回这里；自己加的节保存时原样保留。
 
 ```toml
 [appearance]
@@ -70,7 +71,7 @@ lang = "zh"      # zh 中文 / en 英文
 dirs = ["D:\\Photos"]   # 目录前缀匹配，命中即永不计入待删
 ```
 
-数据目录（`%LOCALAPPDATA%\solune`）里其余几项都不是配置，可以按需删：
+数据目录（`%LOCALAPPDATA%\solishadow`）里其余几项都不是配置，可以按需删：
 
 | 文件 | 内容 | 删掉的后果 |
 | --- | --- | --- |
@@ -81,7 +82,7 @@ dirs = ["D:\\Photos"]   # 目录前缀匹配，命中即永不计入待删
 
 ### 退出码
 
-`solune scan` 正常结束返回 `0`；参数或子命令不认识返回 `2`，同时打印用法。
+`solishadow scan` 正常结束返回 `0`；参数或子命令不认识返回 `2`，同时打印用法。
 
 ## 许可
 

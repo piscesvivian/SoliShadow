@@ -1,19 +1,19 @@
 # 扫描设置页的「原型 vs 实现」几何验收。
 #
 # 判定口径（每轮都跑这一份，通过才交付）：
-#   1) 固定 1280×800；应用内用 SOLUNE_DEMO_SETUP=1 灌入与原型一致的示例数据
+#   1) 固定 1280×800；应用内用 SOLISHADOW_DEMO_SETUP=1 灌入与原型一致的示例数据
 #      （D:\Photos 412,309 个文件 · NVMe；E:\备份 208,500 个文件 · USB 2.0）；
 #   2) 原型用 headless Edge + CDP 渲染 design/prototype.html，读每张卡的真实计算几何；
 #   3) 实现用 gpui-kit driver 读同一组元素的实测几何，并截客户端区（DIP × scale）；
 #   4) 输出「原型值 / 实现值 / 差值」表，任何一项 |差值| > 2 px 即判不通过；
-#   5) 按每张卡的矩形裁剪两侧渲染图，50% 透明度叠加成叠图，错位处会出壹影。
+#   5) 按每张卡的矩形裁剪两侧渲染图，50% 透明度叠加成叠图，错位处会出孤影。
 #
 # 用法：
 #   pwsh tools\visual-accept.ps1              # 构建 → 验收 → 出表与叠图
 #   pwsh tools\visual-accept.ps1 -NoBuild     # 复用已有 debug 二进制
 #   pwsh tools\visual-accept.ps1 -Keep        # 保留临时目录（截图与 JSON）
 param(
-    [string]$Exe = "target\debug\solune-app.exe",
+    [string]$Exe = "target\debug\solishadow-app.exe",
     [switch]$NoBuild,
     [int]$Port = 9334,
     [ValidateSet('setup', 'progress', 'results', 'cache', 'settings')][string]$Page = 'setup',
@@ -24,15 +24,15 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-$work = Join-Path $env:TEMP ("solune-visual-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$work = Join-Path $env:TEMP ("solishadow-visual-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $null = New-Item -ItemType Directory -Force -Path $work
 $shots = Join-Path $root 'design\shots\accept'
 $null = New-Item -ItemType Directory -Force -Path $shots
 $TOL = 2.0
 
 if (-not $NoBuild) {
-    Write-Host '== cargo build -p solune-app --features driver'
-    & cargo build -p solune-app --features driver
+    Write-Host '== cargo build -p solishadow-app --features driver'
+    & cargo build -p solishadow-app --features driver
     if ($LASTEXITCODE -ne 0) { throw '构建失败' }
 }
 $exePath = if ([IO.Path]::IsPathRooted($Exe)) { $Exe } else { Join-Path $root $Exe }
@@ -127,7 +127,7 @@ Start-Sleep -Milliseconds 300
 # 先关掉过渡再换状态，否则量到的是动画中间态（card 宽度会差 34 px）。
 $prep = "document.getElementById('rail').style.transition='none'; state.navWide=true; renderRail(); state.conf='full'; applyConf('full'); "
 if ($Page -eq 'results') {
-    # 结果页：原型默认停在 setup，这里切过去，并固定组与选中项（与 SOLUNE_DEMO_RESULTS 同构）。
+    # 结果页：原型默认停在 setup，这里切过去，并固定组与选中项（与 SOLISHADOW_DEMO_RESULTS 同构）。
     # 另外去掉原型里的假标题栏（38 px）：那是 mock 的窗口边框，真实应用的标题栏在客户区之外，
     # 留着它会让原型可视区少 38 px，凡是"吃剩余高度"的块（预览舞台）都会比实现矮一截。
     $prep += "var _tb=document.querySelector('.titlebar'); if(_tb){_tb.style.display='none';} state.stale=false; setView('results'); state.groupId='g1'; state.sort={key:'freed',dir:'desc'}; state.previewId=state.groups[0].files[0].id; render(); "
@@ -149,7 +149,7 @@ if ($Page -eq 'cache') {
 }
 if ($Page -eq 'settings') {
     # 设置页：切到 settings 视图、去掉假标题栏，并把主题切到浅色 ——
-    # 实现端固定 SOLUNE_THEME=light，原型也要落到浅色（否则叠图全是配色差异）。
+    # 实现端固定 SOLISHADOW_THEME=light，原型也要落到浅色（否则叠图全是配色差异）。
     $prep += "var _tb=document.querySelector('.titlebar'); if(_tb){_tb.style.display='none';} setView('settings'); applyTheme('light'); "
 }
 [void](Cdp-Eval $ws ($prep + "'ok'"))
@@ -462,23 +462,23 @@ if (-not $edgeProc.HasExited) { $edgeProc.Kill() }
 # ── 2. 实现：driver 读几何 + 截客户端区 ─────────────────────────────────
 $local = Join-Path $work 'localappdata'
 $null = New-Item -ItemType Directory -Force -Path $local
-$names = @('GPUI_KIT_DRIVER', 'GPUI_KIT_DRIVER_SIZE', 'SOLUNE_DEMO_SETUP', 'SOLUNE_DEMO_RESULTS',
-    'SOLUNE_DEMO_PROGRESS', 'SOLUNE_DEMO_CACHE', 'SOLUNE_QUIET', 'SOLUNE_THEME', 'SOLUNE_LANG', 'SOLUNE_PAGE', 'SOLUNE_DEMO', 'LOCALAPPDATA')
+$names = @('GPUI_KIT_DRIVER', 'GPUI_KIT_DRIVER_SIZE', 'SOLISHADOW_DEMO_SETUP', 'SOLISHADOW_DEMO_RESULTS',
+    'SOLISHADOW_DEMO_PROGRESS', 'SOLISHADOW_DEMO_CACHE', 'SOLISHADOW_QUIET', 'SOLISHADOW_THEME', 'SOLISHADOW_LANG', 'SOLISHADOW_PAGE', 'SOLISHADOW_DEMO', 'LOCALAPPDATA')
 $saved = @{}
 foreach ($n in $names) { $saved[$n] = [Environment]::GetEnvironmentVariable($n) }
 $env:GPUI_KIT_DRIVER = 'stdin'
 $env:GPUI_KIT_DRIVER_SIZE = '1280x800'
-$env:SOLUNE_THEME = 'light'
-$env:SOLUNE_LANG = 'zh'
-$env:SOLUNE_QUIET = '1'
+$env:SOLISHADOW_THEME = 'light'
+$env:SOLISHADOW_LANG = 'zh'
+$env:SOLISHADOW_QUIET = '1'
 $env:LOCALAPPDATA = $local
-Remove-Item Env:SOLUNE_PAGE, Env:SOLUNE_DEMO, Env:SOLUNE_DEMO_SETUP, Env:SOLUNE_DEMO_RESULTS, Env:SOLUNE_DEMO_PROGRESS, Env:SOLUNE_DEMO_CACHE -ErrorAction SilentlyContinue
+Remove-Item Env:SOLISHADOW_PAGE, Env:SOLISHADOW_DEMO, Env:SOLISHADOW_DEMO_SETUP, Env:SOLISHADOW_DEMO_RESULTS, Env:SOLISHADOW_DEMO_PROGRESS, Env:SOLISHADOW_DEMO_CACHE -ErrorAction SilentlyContinue
 switch ($Page) {
-    'setup' { $env:SOLUNE_DEMO_SETUP = '1' }
-    'results' { $env:SOLUNE_DEMO_RESULTS = '1' }
-    'progress' { $env:SOLUNE_DEMO_PROGRESS = '1' }
-    'cache' { $env:SOLUNE_DEMO_CACHE = '1' }
-    'settings' { $env:SOLUNE_PAGE = 'settings' }
+    'setup' { $env:SOLISHADOW_DEMO_SETUP = '1' }
+    'results' { $env:SOLISHADOW_DEMO_RESULTS = '1' }
+    'progress' { $env:SOLISHADOW_DEMO_PROGRESS = '1' }
+    'cache' { $env:SOLISHADOW_DEMO_CACHE = '1' }
+    'settings' { $env:SOLISHADOW_PAGE = 'settings' }
 }
 
 $implShot = Join-Path $work 'impl.png'
@@ -891,7 +891,7 @@ if ($Page -eq 'setup') {
         $overlays += $out
     }
 } elseif ($Page -eq 'results') {
-    # 结果页按「区域」叠：工具栏 / 分组列 / 详情头 / 执行条，错位立刻出壹影。
+    # 结果页按「区域」叠：工具栏 / 分组列 / 详情头 / 执行条，错位立刻出孤影。
     $regions = @(
         @('toolbar', $proto.toolbar, 'results-toolbar'),
         @('groups', $proto.groups, 'groups-pane'),
@@ -1024,7 +1024,7 @@ if ($Page -eq 'setup') {
     ) | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
 }
 Write-Host ''
-Write-Host "== 叠图（原型 50% 压在实现上，错位处出壹影）"
+Write-Host "== 叠图（原型 50% 压在实现上，错位处出孤影）"
 $overlays | ForEach-Object { Write-Host "  $_" }
 Write-Host "== 原型截图 $protoShot"
 Write-Host "== 实现截图 $implShot（scale=$scale）"

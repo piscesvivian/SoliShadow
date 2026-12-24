@@ -248,7 +248,7 @@ pwsh tools\prefix-bench.ps1 -Dir D:\photos
 → 产品判 **USB**（并发 4）；当前进程**非管理员**，`$MFT` 直读拿不到卷句柄 → 枚举回退 **目录遍历**。
 
 ```powershell
-target\release\solune.exe scan <相册> --window 8k --confirm sample --images-only `
+target\release\solishadow.exe scan <相册> --window 8k --confirm sample --images-only `
     --index target\retest\index-8k.db --top 5      # 连跑两次，第二次同一索引文件
 ```
 
@@ -290,7 +290,7 @@ SQLite 索引页（9.6 MB 库，`cache_size = 8 MB`）与目录枚举的元数�
 
 ### 13.3 流水行为（真实窗口，driver 驱动）
 
-`GPUI_KIT_DRIVER=stdin` + `SOLUNE_DEMO=<相册>`，每 4 条点查一组（`row-0 / row-1 / row-99 / row-100`）：
+`GPUI_KIT_DRIVER=stdin` + `SOLISHADOW_DEMO=<相册>`，每 4 条点查一组（`row-0 / row-1 / row-99 / row-100`）：
 
 | 观察 | 结果 |
 | --- | --- |
@@ -326,5 +326,5 @@ SQLite 索引页（9.6 MB 库，`cache_size = 8 MB`）与目录枚举的元数�
    仍按 1/64 取样以免百万文件灌满通道；三个数现在都回答"一共多少个"。口径写进
    `docs/design-spec.md`（扫描中・文件流水）。
 5. **一次带截图的会话在结果页之后没了回复**（无 stderr、无退出码，未复现）：三次会话里只有这一次；
-   只用点查的同类会话 60/60 条命令、退出码 0。另一个会话在 22:21:22 重建了 `solune-app.exe`
+   只用点查的同类会话 60/60 条命令、退出码 0。另一个会话在 22:21:22 重建了 `solishadow-app.exe`
    （与第三次会话重叠，那次是 `exit -1`），所以至少有一次是工作区竞态，**原因未定**。

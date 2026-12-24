@@ -1,4 +1,4 @@
-# 生成「壹影」图标候选：每版出 256 px 与 32 px 两张，用于目视比稿。
+# 生成「孤影」图标候选：每版出 256 px 与 32 px 两张，用于目视比稿。
 # 只画纯色几何（不引入渐变/阴影），4 倍超采样后双三次缩小。
 # 用法：pwsh tools\icon-candidates.ps1
 param([string]$OutDir = "design\icon\candidates")

@@ -1,0 +1,15 @@
+[package]
+name = "solishadow-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "solishadow 的命令行（库形式，由 solishadow.exe 带参数时调用）"
+
+# 不再单独出二进制：单文件发行版只有 solishadow.exe 一个，带子命令参数时走这里的 main_entry。
+[lib]
+name = "solishadow_cli"
+path = "src/lib.rs"
+
+[dependencies]
+solishadow-core.workspace = true

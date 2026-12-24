@@ -4,7 +4,7 @@ name: release-windows
 # 产出的二进制在 Windows 11 x64 上直接可跑。ARM64 / Linux / macOS 暂不出包。
 #
 # 触发：
-#   - push 形如 v0.1.0 的 tag        → 构建 + 发布 Release（附件为 zip）
+#   - push 形如 v0.2.0 的 tag        → 构建 + 发布 Release（附件为单文件 exe）
 #   - 手动 workflow_dispatch         → 只构建，产物留在 Actions 的 artifact 里
 #
 # 注意：本仓库是 SHA-256 对象格式（GitHub 的 public preview），actions/checkout 会按
@@ -78,7 +78,7 @@ jobs:
           "打包版本：$v"
 
       - name: cargo build --release
-        run: cargo build --release --locked -p solune-app
+        run: cargo build --release --locked -p solishadow-app
 
       - name: 打出单文件 exe
         shell: pwsh
@@ -87,7 +87,7 @@ jobs:
       - name: 冒烟测试（CLI 通路 + 图标资源）
         shell: pwsh
         run: |
-          $exe = "dist/solune-x86_64-${{ steps.ver.outputs.version }}.exe"
+          $exe = "dist/solishadow-x86_64-${{ steps.ver.outputs.version }}.exe"
           if (-not (Test-Path $exe)) { throw "缺 $exe" }
 
           # 单文件版：带参数走 CLI。`scan` 缺路径应该打用法并返回 2。
@@ -110,7 +110,7 @@ jobs:
       - name: 上传 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: solune-x86_64-${{ steps.ver.outputs.version }}
+          name: solishadow-x86_64-${{ steps.ver.outputs.version }}
           path: dist/*.exe
           if-no-files-found: error
 
@@ -119,14 +119,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*.exe
-          name: 壹影 · Solune ${{ steps.ver.outputs.version }}
+          name: 孤影 · SoliShadow ${{ steps.ver.outputs.version }}
           draft: false
           prerelease: false
           generate_release_notes: true
           body: |
-            壹影 · Solune ${{ steps.ver.outputs.version }}（Windows x64，免安装，单文件）
+            孤影 · SoliShadow ${{ steps.ver.outputs.version }}（Windows x64，免安装，单文件）
 
             - 目标平台：Windows 11 x64（构建环境 windows-latest / Server 2025 x64）
-            - 只有一个 exe：**双击 = 图形界面**；`solune-x86_64-${{ steps.ver.outputs.version }}.exe scan D:\Photos` = 命令行
+            - 只有一个 exe：**双击 = 图形界面**；`solishadow-x86_64-${{ steps.ver.outputs.version }}.exe scan D:\Photos` = 命令行
             - **会删文件**：删除只走回收站，但回收站不是备份，第一次用请先小范围采样确认
             - 未做代码签名，首次运行可能触发 SmartScreen「更多信息 → 仍要运行」

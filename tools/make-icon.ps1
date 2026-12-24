@@ -1,4 +1,4 @@
-# 「壹影 · Solune」应用图标：主标 = 王羲之草书「影」的彩色版，一套走到底。
+# 「孤影 · SoliShadow」应用图标：主标 = 王羲之草书「影」的彩色版，一套走到底。
 #
 # 只用一个标（用户定的）：不再做"主标 + 小标"两套，任务栏、标题栏、exe、README 都用这枚。
 #
@@ -11,12 +11,12 @@
 #   design\icon\main\ying-calligraphy-app-icon.png   （裁紧后的母版）
 #   design\icon\app-icon-<size>.png                  （16/24/32/48/64/128/256）
 #   design\icon\app-icon.svg                         （内嵌 PNG，给 README / 设计稿引用）
-#   crates\solune-app\assets\app-icon.ico            （多尺寸打包，build.rs 嵌进 exe）
+#   crates\solishadow-app\assets\app-icon.ico            （多尺寸打包，build.rs 嵌进 exe）
 param(
     [string]$Master = "design\icon\main\ying-calligraphy-color.png",
     [string]$PngDir = "design\icon",
     [string]$Svg = "design\icon\app-icon.svg",
-    [string]$Ico = "crates\solune-app\assets\app-icon.ico",
+    [string]$Ico = "crates\solishadow-app\assets\app-icon.ico",
     [double]$Pad = 0.08
 )
 
@@ -95,8 +95,8 @@ foreach ($s in $sizes) {
 $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $pngDirPath 'app-icon-256.png')))
 $svgPath = Join-Path $root $Svg
 $sb = [System.Text.StringBuilder]::new()
-[void]$sb.AppendLine('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="壹影 Solune">')
-[void]$sb.AppendLine('  <title>壹影 · Solune</title>')
+[void]$sb.AppendLine('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="孤影 SoliShadow">')
+[void]$sb.AppendLine('  <title>孤影 · SoliShadow</title>')
 [void]$sb.AppendLine('  <!-- 主标：王羲之草书「影」彩色版（朱砂 / 藤黄 / 花青）；位图源 design/icon/main/ying-calligraphy-color.png -->')
 [void]$sb.AppendLine("  <image x=""0"" y=""0"" width=""512"" height=""512"" xlink:href=""data:image/png;base64,$b64""/>")
 [void]$sb.AppendLine('</svg>')

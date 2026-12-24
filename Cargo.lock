@@ -6890,8 +6890,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "solune-app"
-version = "0.1.0"
+name = "solishadow-app"
+version = "0.2.0"
 dependencies = [
  "blake3",
  "embed-resource",
@@ -6900,33 +6900,33 @@ dependencies = [
  "rfd",
  "serde",
  "serde_json",
- "solune-cli",
- "solune-core",
+ "solishadow-cli",
+ "solishadow-core",
  "toml 0.8.23",
  "trash",
 ]
 
 [[package]]
-name = "solune-cli"
-version = "0.1.0"
+name = "solishadow-cli"
+version = "0.2.0"
 dependencies = [
- "solune-core",
+ "solishadow-core",
 ]
 
 [[package]]
-name = "solune-core"
-version = "0.1.0"
+name = "solishadow-core"
+version = "0.2.0"
 dependencies = [
  "blake3",
  "ntfs-reader",
  "rayon",
- "solune-index",
+ "solishadow-index",
  "walkdir",
 ]
 
 [[package]]
-name = "solune-index"
-version = "0.1.0"
+name = "solishadow-index"
+version = "0.2.0"
 dependencies = [
  "rusqlite",
 ]

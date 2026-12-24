@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Instant;
 
-/// 旧实现（改造前 `solune-core/hash.rs` 的 `prefix_hash_len`）：
+/// 旧实现（改造前 `solishadow-core/hash.rs` 的 `prefix_hash_len`）：
 /// `BufReader::with_capacity(256 KiB)` + 只取 64 KiB。
 ///
 /// 留在这里是为了让"改造前"这条曲线**永远可复现** —— 产品代码修好之后，

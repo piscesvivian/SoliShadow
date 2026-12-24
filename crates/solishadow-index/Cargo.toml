@@ -1,0 +1,10 @@
+[package]
+name = "solishadow-index"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "哈希索引的 SQLite 存储层：全量文件元数据 + 覆盖索引点查（不含枚举与哈希算法）"
+
+[dependencies]
+rusqlite.workspace = true
