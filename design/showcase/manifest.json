@@ -1,0 +1,13 @@
+{
+  "id": "solishadow",
+  "name": "SoliShadow",
+  "author": "piscesvivian",
+  "description": "A local image deduplicator for Windows. Scan drives, group byte-identical and visually similar photos, keep the best copy and send the rest to the Recycle Bin. Nothing leaves the machine.",
+  "category": "system",
+  "platforms": ["Windows"],
+  "website": null,
+  "source": "https://github.com/piscesvivian/SoliShadow",
+  "building": true,
+  "publishedAt": "2026-12-24T12:00:00Z",
+  "previews": ["preview0.png", "preview1.png", "preview2.png"]
+}

@@ -103,8 +103,18 @@ impl Shell {
                 cx.notify();
             }
             if let Some(dir) = demo {
-                s.roots.push(std::path::PathBuf::from(dir));
-                s.start_scan(cx);
+                // 多个位置用 `;` 分隔：截图脚本要一次扫两三个真实目录，只给一个值不够。
+                for part in dir.split(';').map(str::trim).filter(|p| !p.is_empty()) {
+                    s.roots.push(std::path::PathBuf::from(part));
+                }
+                // SOLISHADOW_DEMO_HOLD=1：只把位置填进去、停在扫描设置页，
+                // 由驱动脚本自己点「开始扫描」，这样一进程能抓齐 设置 → 进度 → 结果。
+                if std::env::var("SOLISHADOW_DEMO_HOLD").is_err() {
+                    s.start_scan(cx);
+                } else {
+                    s.page = state::Page::Setup;
+                    cx.notify();
+                }
             } else if let Some(p) = page.as_deref() {
                 s.page = match p {
                     "progress" => state::Page::Progress,

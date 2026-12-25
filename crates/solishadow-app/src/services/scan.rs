@@ -152,6 +152,35 @@ fn save_index(cache: Option<solishadow_core::SharedIndex>) -> IndexStat {
     }
 }
 
+/// 内核的阶段副标题是中文（core 不认识界面语言），英文界面下在这里翻一遍。
+///
+/// 只覆盖 core 真正会发出的几种句式；认不出来的原样透传，不会吞字。
+fn localize_stage(detail: &str) -> String {
+    if !crate::prefs::en() {
+        return detail.to_string();
+    }
+    if let Some(rest) = detail.strip_prefix("NTFS 直读 · ") {
+        if let Some(n) = rest.strip_suffix(" 个文件") {
+            return format!("NTFS direct read · {n} files");
+        }
+    }
+    let suffixes: [(&str, &str); 4] = [
+        (" 个前缀相同", " files share the prefix"),
+        (" 个候选", " candidates"),
+        (" 个位置", " locations"),
+        (" 个文件", " files"),
+    ];
+    for (zh, en) in suffixes {
+        if let Some(n) = detail.strip_suffix(zh) {
+            return format!("{n}{en}");
+        }
+    }
+    if detail == "逐组复核" {
+        return "Byte check per group".to_string();
+    }
+    detail.to_string()
+}
+
 /// 把内核的进度回调接到通道上。前缀 / 全量在 rayon 线程里跑，所以只发、不改状态。
 pub struct ChannelSink {
     tx: Sender<Msg>,
@@ -161,7 +190,7 @@ pub struct ChannelSink {
 
 impl ProgressSink for ChannelSink {
     fn stage(&self, stage: Stage, detail: &str) {
-        let _ = self.tx.send(Msg::Stage(stage, detail.to_string()));
+        let _ = self.tx.send(Msg::Stage(stage, localize_stage(detail)));
     }
 
     fn progress(&self, stage: Stage, done: u64, total: u64, bytes: u64) {

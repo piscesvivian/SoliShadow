@@ -404,6 +404,8 @@ fn en(zh: &str) -> Option<&'static str> {
         "队列 {}" => "Queue {}",
         "读取失败 · {}" => "Read error · {}",
         "候选 {} · 跳过 {} · 异常 {}" => "{} candidates · {} skipped · {} errors",
+        "候选 {} · 异常 {}" => "{} candidates · {} errors",
+        "未配对" => "Unpaired",
         "候选组（待校验）" => "Candidate groups (unverified)",
         "索引命中（免读盘）" => "Index hits (no read)",
         "瞬时" => "Instant",

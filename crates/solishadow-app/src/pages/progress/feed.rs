@@ -134,11 +134,11 @@ impl AppState {
                     .child(tr(msg)),
             );
         }
-        // 三个计数并排，口径必须一致：候选取内核的精确总数（枚举 / 前缀阶段的分母），
-        // 跳过与异常本来就逐条上报。候选**行**在哈希阶段仍是每 64 个取样一条，
-        // 免得百万文件把通道灌满——但计数不能跟着采样走，否则会显示成几千而不是几万。
+        // 计数口径必须一致：候选取内核的精确总数（枚举 / 前缀阶段的分母），
+        // 异常本来就逐条上报。**不在这里报「跳过」**：流水里的「未配对」含
+        // 同尺寸唯一文件，底部那条只算设置跳过的（阈值外 + 非图片），
+        // 两个数并排出现就成了评审说的自相矛盾。
         let cand_n = self.stats.candidates;
-        let skip_n = self.feed_counts.skipped;
         let feed_hint = head_note(cx, tr("最近处理的 100 个文件"));
         let card = Card::with_id("feed-card-head", "文件流水")
             .body_pad(0., 0., 0., 0.)
@@ -165,8 +165,8 @@ impl AppState {
                                     .line_height(relative(1.45))
                                     .text_color(t.muted_foreground)
                                     .child(tf(
-                                        "候选 {} · 跳过 {} · 异常 {}",
-                                        &[&cand_n, &skip_n, &self.feed_counts.error],
+                                        "候选 {} · 异常 {}",
+                                        &[&cand_n, &self.feed_counts.error],
                                     )),
                             ),
                     )

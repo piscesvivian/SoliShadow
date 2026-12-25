@@ -165,7 +165,7 @@ impl FeedFilter {
         match self {
             FeedFilter::All => "全部",
             FeedFilter::Candidate => "候选",
-            FeedFilter::Skipped => "跳过",
+            FeedFilter::Skipped => "未配对",
             FeedFilter::Error => "异常",
         }
     }
