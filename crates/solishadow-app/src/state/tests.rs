@@ -9,6 +9,9 @@ use super::rows::FileRow;
     use std::collections::{HashMap, HashSet};
     use std::path::PathBuf;
 
+    use super::judge::{best_index, deciding_rule};
+    use super::model::KeepRule;
+
     fn file(name: &str) -> FileRow {
         FileRow::from_path(PathBuf::from(name), 1024)
     }
@@ -72,4 +75,44 @@ use super::rows::FileRow;
             compare_files(&a, &b, &rules, &none, &dims) == Ordering::Greater,
             "副本标记先分出胜负，像素规则轮不到"
         );
+    }
+
+    #[test]
+    fn deciding_rule_names_the_rule_that_beat_the_runner_up() {
+        // 两带标记的副本互相打平，胜者真正赢的是"最接近的对手"，
+        // 所以答案必须是「无副本标记」这一条，而不是"名字更短"。
+        let mut rules = RuleState::default();
+        rules.protect = false;
+        rules.pixels = false;
+        rules.older = false;
+        let none = unprotected();
+        let dims: HashMap<PathBuf, Option<(u32, u32)>> = HashMap::new();
+        let files = vec![
+            file("IMG (1).jpg"),
+            file("IMG (2).jpg"),
+            file("IMG.jpg"),
+        ];
+        let best = best_index(&files, &rules, &none, &dims);
+        assert_eq!(best, 2, "无标记的那份该留下");
+        assert_eq!(
+            deciding_rule(&files, best, &rules, &none, &dims),
+            Some(KeepRule::Marker)
+        );
+    }
+
+    #[test]
+    fn deciding_rule_reports_none_when_the_whole_chain_ties() {
+        // 同长度、都无标记、不比较像素与时间：链上分不出高下，只能算扫描顺序。
+        let rules = RuleState {
+            marker: true,
+            short: true,
+            protect: false,
+            pixels: false,
+            older: false,
+        };
+        let none = unprotected();
+        let dims: HashMap<PathBuf, Option<(u32, u32)>> = HashMap::new();
+        let files = vec![file("aa.jpg"), file("bb.jpg")];
+        let best = best_index(&files, &rules, &none, &dims);
+        assert_eq!(deciding_rule(&files, best, &rules, &none, &dims), None);
     }

@@ -3,18 +3,19 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use solishadow_core::{FileKind, Stage};
+use gpui_kit::base::ScrollbarHandle;
 use gpui_kit::*;
 
 use super::*;
 use crate::i18n::tf;
 
-/// 文件流水只留最近 [`FEED_WINDOW`] 条（新文件在上），但异常行不能被普通流水挤掉。
+/// 文件流水是一条完整清单（视口跟随最后一行），只有攒到 [`FEED_MAX`] 才淘汰。
 ///
-/// 读失败是稀有事件，往往发生在很早的枚举阶段；之后几千个「唯一」文件
-/// 会把窗口填满，异常在「异常」页签里就永远看不到了（用户看到的是
-/// “扫了 6000 个文件却没有任何异常”）。淘汰时优先丢最老的非异常行。
+/// 读失败是稀有事件，往往发生在很早的枚举阶段；之后几十万个「唯一」文件
+/// 会把上限填满，异常在「错误」页签里就永远看不到了（用户看到的是
+/// “扫了 60 万个文件却没有任何错误”）。淘汰时优先丢最老的非异常行。
 fn push_feed_row(feed: &mut std::collections::VecDeque<FeedRow>, item: FeedRow) {
-    if feed.len() >= FEED_WINDOW {
+    if feed.len() >= FEED_MAX {
         if let Some(ix) = feed.iter().position(|r| r.kind != FileKind::Error) {
             feed.remove(ix);
         } else {
@@ -59,6 +60,29 @@ impl AppState {
             }
         }
         self.drain(cx);
+        self.sync_feed_follow();
+    }
+
+    /// 流水视口的「跟随末行」判定：贴底就跟随，往上翻就放手。
+    ///
+    /// 用 `max_offset()`（内容高 − 视口高）与当前位移算"离底还有多远"：
+    /// 虚拟列表不把内容尺寸写回基础句柄，`content_size()` 在这里恒为 0，
+    /// 拿它判断会让"跟随"永远为真，滚轮就被每帧的贴底顶回去了。
+    /// 位移在 GPUI 里是负值，`max + offset` 贴底时约等于 0。
+    /// 两端各留一点余量，避免一次滚动事件把开关抖成反复横跳。
+    fn sync_feed_follow(&mut self) {
+        let h = &self.progress.feed_scroll;
+        let max = h.max_offset().y;
+        if max <= px(0.) {
+            self.progress.feed_follow = true;
+            return;
+        }
+        let gap = max + h.offset().y;
+        if gap > px(40.) {
+            self.progress.feed_follow = false;
+        } else if gap <= px(12.) {
+            self.progress.feed_follow = true;
+        }
     }
 
     fn drain(&mut self, cx: &mut Context<Self>) {
@@ -168,6 +192,8 @@ impl AppState {
                     self.errors.push_back(row.clone());
                 }
                 push_feed_row(&mut self.feed, FeedRow { row, kind });
+                // 有新行 = 该贴底了（用户要是正往上翻，render 那侧会因为 follow=false 不动）。
+                self.progress.feed_pin = true;
             }
             Msg::Done(report, idx) => {
                 self.adopt_index(idx);
@@ -358,7 +384,7 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::{
-        FEED_WINDOW, FeedRow, FeedTally, FileRow, GroupRow, push_feed_row, resolve_group,
+        FEED_MAX, FeedFilter, FeedRow, FeedTally, FileRow, GroupRow, push_feed_row, resolve_group,
         upsert_group,
     };
     use solishadow_core::FileKind;
@@ -373,37 +399,58 @@ mod tests {
     }
 
     #[test]
-    fn error_rows_survive_the_rolling_feed_window() {
+    fn feed_keeps_every_row_until_the_cap() {
         let mut feed = VecDeque::new();
-        push_feed_row(&mut feed, row(FileKind::Error));
-        for _ in 0..500 {
+        for _ in 0..350 {
             push_feed_row(&mut feed, row(FileKind::Unique));
         }
-        assert_eq!(feed.len(), FEED_WINDOW);
         assert_eq!(
-            feed.iter().filter(|r| r.kind == FileKind::Error).count(),
-            1,
-            "异常行不能被后续的普通流水挤掉"
+            feed.len(),
+            350,
+            "流水是一条完整清单（视口跟随末行），不再只留最近 100 条"
         );
     }
 
     #[test]
-    fn feed_counts_keep_accumulating_after_window_rollover() {
+    fn error_rows_survive_the_feed_cap() {
         let mut feed = VecDeque::new();
+        push_feed_row(&mut feed, row(FileKind::Error));
+        for _ in 0..FEED_MAX {
+            push_feed_row(&mut feed, row(FileKind::Unique));
+        }
+        assert_eq!(feed.len(), FEED_MAX);
+        assert_eq!(
+            feed.iter().filter(|r| r.kind == FileKind::Error).count(),
+            1,
+            "错误行不能被后续的普通流水挤掉"
+        );
+        assert_eq!(
+            feed.front().map(|r| r.kind),
+            Some(FileKind::Error),
+            "到上限后淘汰的是最老的非错误行：错误行原地留在队头，不会跟着滑走"
+        );
+    }
+
+    #[test]
+    fn feed_tally_keeps_the_four_kinds_apart() {
         let mut tally = FeedTally::default();
         for i in 0..350u64 {
-            let kind = match i % 3 {
+            let kind = match i % 4 {
                 0 => FileKind::Candidate,
                 1 => FileKind::Unique,
-                _ => FileKind::SkippedSmall,
+                2 => FileKind::SkippedSmall,
+                _ => FileKind::Error,
             };
             tally.add(kind);
-            push_feed_row(&mut feed, row(kind));
         }
-        assert_eq!(feed.len(), FEED_WINDOW, "窗口只留最近 100 条");
-        assert_eq!(tally.candidate, 117, "计数是全程累计，不随窗口淘汰回退");
-        assert_eq!(tally.skipped, 233);
-        assert_eq!(tally.error, 0);
+        // 「唯一」与「跳过」必须分开数：以前两个都记在 skipped 里，
+        // 页签上的「跳过」和底部只算设置排除的数就对不上了。
+        assert_eq!(tally.candidate, 88);
+        assert_eq!(tally.unique, 88);
+        assert_eq!(tally.skipped, 87);
+        assert_eq!(tally.error, 87);
+        assert_eq!(tally.of(FeedFilter::All), 350);
+        assert_eq!(tally.of(FeedFilter::Skipped), 87);
     }
 
     // ── 流式结果的合并语义 ────────────────────────────────────────────

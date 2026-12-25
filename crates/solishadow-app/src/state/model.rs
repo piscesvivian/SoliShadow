@@ -78,7 +78,7 @@ impl ResultTab {
 }
 
 /// 保留规则链的五个开关。顺序固定，先满足者胜（设计文档 D2/D3 / §4）。
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeepRule {
     /// 无副本标记：`IMG_1.jpg` 让位给 `IMG.jpg`
     Marker,

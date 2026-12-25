@@ -154,6 +154,9 @@ impl<'a> Collector<'a> {
         let image = is_image_path(&path);
         if self.images_only && !image {
             self.skipped_nonimage += 1;
+            // 也要报一条流水：底部汇总把「低于阈值」和「非图片」都算进"按设置排除"，
+            // 流水里只出现前者的话，两个数看起来就永远对不上（30,680 条 vs 排除 4,718）。
+            self.sink.file(FileKind::SkippedSmall, &path, size);
             return;
         }
         let entry = FileEntry { path, size, mtime };

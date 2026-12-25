@@ -38,16 +38,30 @@ pub(crate) fn compare_files(
     protected: &HashSet<PathBuf>,
     dims: &HashMap<PathBuf, Option<(u32, u32)>>,
 ) -> Ordering {
+    compare_detailed(a, b, rules, protected, dims).0
+}
+
+/// 同 [`compare_files`]，但同时告诉你是**哪条规则**分出了胜负。
+///
+/// 返回值 `.1` 为 `None` 表示整条规则链都没分出高下（`Ordering::Equal`）。
+/// 预览面板拿它解释"凭什么是这一份留下"，见 `pages/results/preview.rs`。
+pub(crate) fn compare_detailed(
+    a: &FileRow,
+    b: &FileRow,
+    rules: &RuleState,
+    protected: &HashSet<PathBuf>,
+    dims: &HashMap<PathBuf, Option<(u32, u32)>>,
+) -> (Ordering, Option<KeepRule>) {
     if rules.marker {
         let o = (copy_marker(&a.name) as u8).cmp(&(copy_marker(&b.name) as u8));
         if o != Ordering::Equal {
-            return o;
+            return (o, Some(KeepRule::Marker));
         }
     }
     if rules.short {
         let o = a.name.chars().count().cmp(&b.name.chars().count());
         if o != Ordering::Equal {
-            return o;
+            return (o, Some(KeepRule::Shorter));
         }
     }
     if rules.protect {
@@ -56,7 +70,7 @@ pub(crate) fn compare_files(
         // 受保护的优先保留：true 要排在 false 前面
         let o = pb.cmp(&pa);
         if o != Ordering::Equal {
-            return o;
+            return (o, Some(KeepRule::Protected));
         }
     }
     if rules.pixels {
@@ -70,7 +84,7 @@ pub(crate) fn compare_files(
             (None, None) => Ordering::Equal,
         };
         if o != Ordering::Equal {
-            return o;
+            return (o, Some(KeepRule::Pixels));
         }
     }
     if rules.older {
@@ -81,10 +95,42 @@ pub(crate) fn compare_files(
             (None, None) => Ordering::Equal,
         };
         if o != Ordering::Equal {
-            return o;
+            return (o, Some(KeepRule::Older));
         }
     }
-    Ordering::Equal
+    (Ordering::Equal, None)
+}
+
+/// 组内胜出者是被**哪条规则**保下来的。
+///
+/// 比较对象取"最接近的对手"：除胜者外在全链上排最前的那个。这样答案是
+/// "赢第二名靠哪一条"，而不是"赢某个恰好第一条就输掉的倒霉蛋"。
+/// 返回 `None` 表示全组在现行规则下完全打平，胜出只是扫描顺序占先。
+pub(crate) fn deciding_rule(
+    files: &[FileRow],
+    best: usize,
+    rules: &RuleState,
+    protected: &HashSet<PathBuf>,
+    dims: &HashMap<PathBuf, Option<(u32, u32)>>,
+) -> Option<KeepRule> {
+    let mut second: Option<usize> = None;
+    for i in 0..files.len() {
+        if i == best {
+            continue;
+        }
+        second = match second {
+            None => Some(i),
+            Some(s) => {
+                if compare_files(&files[i], &files[s], rules, protected, dims) == Ordering::Less {
+                    Some(i)
+                } else {
+                    Some(s)
+                }
+            }
+        };
+    }
+    let s = second?;
+    compare_detailed(&files[best], &files[s], rules, protected, dims).1
 }
 
 /// 前缀匹配：保护 `D:\Photos` 即覆盖其所有子目录。

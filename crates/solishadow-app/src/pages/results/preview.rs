@@ -195,6 +195,32 @@ impl AppState {
         if let Some(f) = focus {
             let protected = self.is_protected(&f.path);
             let kept = self.is_kept(&f.path);
+            // 「凭什么是这一份留下」：以前预览只有「保留 / 移入回收站」，用户看不到
+            // 是哪条规则做的决定。这里把胜出的规则名直接放在判定下面；保护区与
+            // 手动改判会盖过规则链，单独给出更准的说法。
+            let reason: SharedString = if matches!(self.overrides.get(&f.path), Some(true)) {
+                tr("手动保留")
+            } else if protected {
+                tr("受保护文件夹")
+            } else if matches!(self.overrides.get(&f.path), Some(false)) {
+                tr("手动移入回收站")
+            } else if let Some(g) = group.as_ref() {
+                let best = best_index(&g.files, &self.rules, &self.protected, &self.dims);
+                let rule = deciding_rule(&g.files, best, &self.rules, &self.protected, &self.dims)
+                    .map(|r| tr(r.label()));
+                if kept {
+                    // 全组在现行规则下完全打平（同长度、都无副本标记…）时，
+                    // 说「扫描顺序」太干，得补一句"为什么没有规则赢"。
+                    rule.unwrap_or_else(|| tr("扫描顺序（全组平手）"))
+                } else {
+                    match rule {
+                        Some(r) => tf("同组更优：{}", &[&r]).into(),
+                        None => tr("同组更优：扫描顺序"),
+                    }
+                }
+            } else {
+                tr("扫描顺序（全组平手）")
+            };
             let dir = f.path.parent().map(|p| p.to_path_buf());
             let full_hash = group.as_ref().map(|g| g.hash_hex()).unwrap_or_default();
             let provisional = group.as_ref().map(|g| g.provisional).unwrap_or(false);
@@ -296,6 +322,7 @@ impl AppState {
                 .border_color(t.border)
                 .pt_2()
                 .child(row("判定", decision))
+                .child(row("判定依据", text_value(reason.to_string())))
                 .child(row("大小", text_value(human(f.size))))
                 .child(row("分辨率", text_value(resolution)))
                 .child(row("修改时间", text_value(unix_time(mtime))))

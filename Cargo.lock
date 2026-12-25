@@ -6891,7 +6891,7 @@ dependencies = [
 
 [[package]]
 name = "solishadow-app"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "blake3",
  "embed-resource",
@@ -6908,14 +6908,14 @@ dependencies = [
 
 [[package]]
 name = "solishadow-cli"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "solishadow-core",
 ]
 
 [[package]]
 name = "solishadow-core"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "blake3",
  "ntfs-reader",
@@ -6926,7 +6926,7 @@ dependencies = [
 
 [[package]]
 name = "solishadow-index"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "rusqlite",
 ]

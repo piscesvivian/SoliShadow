@@ -88,20 +88,24 @@ pub struct FeedRow {
     pub kind: FileKind,
 }
 
-/// 文件流水的窗口长度：只保留最近 100 条，新文件在上。
-pub const FEED_WINDOW: usize = 100;
+/// 流水最多留多少行。
+///
+/// 流水不再只留"最近 100 条"：它是一条可滚动的完整清单，扫过的每个文件都在里面，
+/// 视口跟随最后一行。但十亿级目录不能无上限地攒 `PathBuf`，所以留一个上限：
+/// 超过之后从头部淘汰最老的非异常行（异常行始终保留）。
+pub const FEED_MAX: usize = 200_000;
 
 /// 流水的累计计数。
 ///
-/// 窗口会淘汰旧行，但「候选 / 跳过 / 异常」是全程累计，不随窗口回退 ——
-/// 否则扫过一百来个文件后计数就"卡住"了，用户会以为后面没再处理。
+/// 上限淘汰会丢旧行，但四个数是全程累计，不随淘汰回退 —— 否则扫过二十万个文件后
+/// 计数就"卡住"了，用户会以为后面没再处理。
 ///
-/// 注意 `candidate` 统计的是**灌进流水的候选行**（哈希阶段每 64 个取一条），
-/// 不是候选文件总数：头部显示候选数时取 `ScanStats::candidates`（内核精确值），
-/// 否则一排三个计数会出现"一个抽样、两个全量"的两种口径。
+/// 口径与内核一致：候选行是**逐个**上报的（全量阶段的每个候选一条），
+/// 所以 `candidate` 与 `ScanStats::candidates` 是同一个量，页签上的数字和列表长度不会打架。
 #[derive(Clone, Copy, Default)]
 pub struct FeedTally {
     pub candidate: u64,
+    pub unique: u64,
     pub skipped: u64,
     pub error: u64,
 }
@@ -110,8 +114,20 @@ impl FeedTally {
     pub fn add(&mut self, kind: FileKind) {
         match kind {
             FileKind::Candidate => self.candidate += 1,
-            FileKind::Unique | FileKind::SkippedSmall => self.skipped += 1,
+            FileKind::Unique => self.unique += 1,
+            FileKind::SkippedSmall => self.skipped += 1,
             FileKind::Error => self.error += 1,
+        }
+    }
+
+    /// 某一页签的总条数（全程累计，不是当前列表长度）。
+    pub fn of(&self, f: FeedFilter) -> u64 {
+        match f {
+            FeedFilter::All => self.candidate + self.unique + self.skipped + self.error,
+            FeedFilter::Candidate => self.candidate,
+            FeedFilter::Unique => self.unique,
+            FeedFilter::Skipped => self.skipped,
+            FeedFilter::Error => self.error,
         }
     }
 }
@@ -149,14 +165,16 @@ impl SimGroupRow {
 pub enum FeedFilter {
     All,
     Candidate,
+    Unique,
     Skipped,
     Error,
 }
 
 impl FeedFilter {
-    pub const ALL: [FeedFilter; 4] = [
+    pub const ALL: [FeedFilter; 5] = [
         FeedFilter::All,
         FeedFilter::Candidate,
+        FeedFilter::Unique,
         FeedFilter::Skipped,
         FeedFilter::Error,
     ];
@@ -165,8 +183,21 @@ impl FeedFilter {
         match self {
             FeedFilter::All => "全部",
             FeedFilter::Candidate => "候选",
-            FeedFilter::Skipped => "未配对",
-            FeedFilter::Error => "异常",
+            FeedFilter::Unique => "唯一",
+            FeedFilter::Skipped => "跳过",
+            FeedFilter::Error => "错误",
+        }
+    }
+
+    /// 这一页签到底收哪些行。给用户看的口径必须和这里一模一样：
+    /// 「跳过」只指不在扫描范围内（后缀 / 大小过滤），不再兼职「没配对的唯一文件」。
+    pub fn hint(self) -> &'static str {
+        match self {
+            FeedFilter::All => "扫过的每个文件，滚动到底自动跟随最新一行",
+            FeedFilter::Candidate => "可能重复：前缀或全量哈希撞上了别的文件",
+            FeedFilter::Unique => "不重复：同尺寸里只有它一个，没有可比对象",
+            FeedFilter::Skipped => "不在扫描范围内：后缀与最小体积把它筛掉了",
+            FeedFilter::Error => "读取失败的文件",
         }
     }
 
@@ -174,9 +205,8 @@ impl FeedFilter {
         match self {
             FeedFilter::All => true,
             FeedFilter::Candidate => kind == FileKind::Candidate,
-            FeedFilter::Skipped => {
-                matches!(kind, FileKind::Unique | FileKind::SkippedSmall)
-            }
+            FeedFilter::Unique => kind == FileKind::Unique,
+            FeedFilter::Skipped => kind == FileKind::SkippedSmall,
             FeedFilter::Error => kind == FileKind::Error,
         }
     }

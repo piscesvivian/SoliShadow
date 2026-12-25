@@ -10,7 +10,7 @@ Photo libraries accumulate copies. A picture is saved twice from a chat app, re-
 
 1. **Choose scan locations.** Folders and drives are added as scan locations, with a minimum file size so icons and thumbnails do not flood the results. Each location shows whether the index already covers it and what the drive is expected to read at.
 2. **Watch the scan.** The progress page reports each stage on its own timetable: enumeration, prefix hashing, full hashing, and the optional byte check. Throughput, bytes read, skipped files and read errors are counted as they happen, with a live feed of the files being compared.
-3. **Review groups.** Every duplicate set is shown as a group with one copy marked Kept and the rest marked Delete. The preview panel shows the evidence behind the match: size, the prefix window, the full hash, resolution and modification time.
+3. **Review groups.** Every duplicate set is shown as a group with one copy marked Kept and the rest marked Delete. The preview panel shows the evidence behind the match: size, the prefix window, the full hash, resolution, modification time, and the rule that decided which copy stays.
 4. **Apply the result.** Files go to the Recycle Bin rather than being erased outright, and every removal is written to a deletion log.
 
 ## Deciding which copy to keep
@@ -24,6 +24,8 @@ A group is resolved by a rule set with a fixed priority, listed above the groups
 - An older file wins over a newer one.
 
 Individual files can still be judged by hand, one at a time, when a group needs a closer look, and those verdicts can be undone.
+
+The verdict is never left unexplained: the preview panel names the rule that kept the selected file, says when a protected folder or a manual verdict overrode the chain, and states it plainly when every rule tied and the first copy found was kept. Files marked for removal read "Better copy kept: <rule>", naming the rule that kept their twin.
 
 ## Similar images, not just identical files
 

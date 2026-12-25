@@ -83,7 +83,7 @@ impl AppState {
                 if empty { "—".to_string() } else { tf("约 {}", &[&mine]) },
             ))
             .child(KvRow::measured("kv-usb",
-                "USB 2.0 耗时",
+                "USB 2.0 参考",
                 if empty { "—".to_string() } else { tf("约 {}", &[&usb]) },
             ));
         // 说明随确认级别换口径（与原型 CONF_PRESET 同义）。

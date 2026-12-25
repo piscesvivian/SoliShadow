@@ -36,9 +36,10 @@ mod view;
 mod tests;
 
 pub use app::AppState;
+pub(crate) use judge::{best_index, deciding_rule};
 pub use judge::dir_protected;
 pub use messages::{AbortInfo, Change, Compare, CompareMode, IndexStat, Msg, ScanSnapshot, Step};
 pub use model::{KeepRule, Page, ResultTab, RuleState, SortKey};
 pub use phase::Phase;
-pub use rows::{FEED_WINDOW, FeedFilter, FeedRow, FeedTally, FileRow, GroupRow, SimGroupRow};
+pub use rows::{FEED_MAX, FeedFilter, FeedRow, FeedTally, FileRow, GroupRow, SimGroupRow};
 pub use util::{default_index_path, human, human_duration, legacy_index_path, stage_index};

@@ -1,4 +1,8 @@
-//! 底部汇总条：已读 / 吞吐 / 剩余 / 跳过 / 失败，右侧一句保存说明。
+//! 底部汇总条：已读 / 吞吐 / 剩余 / 按设置排除 / 失败，右侧一句保存说明。
+//!
+//! 「按设置排除」不叫「跳过」：跳过去像"扫描跳过了这些文件"或"比对跳过了"，
+//! 实际含义是这些文件被设置挡在候选集之外（低于最小文件、或开了只比对图片），
+//! 从来没进过比对 —— 所以它们也不会出现在文件流水里。
 //!
 //! 原型 `.scan-foot`：贴在滚动内容末尾（sticky 只在滚动到最底时才可见），
 //! 12/16 内边距、1 px 描边、10 px 圆角、上间距 16。
@@ -65,7 +69,7 @@ impl AppState {
             .child(pair("foot-eta", "剩余", eta))
             .child(pair(
                 "foot-skip",
-                "跳过改动",
+                "按设置排除",
                 (self.stats.skipped_small + self.stats.skipped_nonimage).to_string(),
             ))
             .child(pair("foot-fail", "读取失败", self.stats.read_errors.to_string()))

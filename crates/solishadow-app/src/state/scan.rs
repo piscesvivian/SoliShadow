@@ -111,6 +111,9 @@ impl AppState {
         self.keep_dirty = false;
         self.feed.clear();
         self.feed_counts = FeedTally::default();
+        // 新的一轮：流水回到"跟随末行"，从第一行开始跟。
+        self.progress.feed_follow = true;
+        self.progress.feed_pin = true;
         self.errors.clear();
         self.overrides.clear();
         self.keep.clear();

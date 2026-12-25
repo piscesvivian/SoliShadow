@@ -158,6 +158,24 @@ fn en(zh: &str) -> Option<&'static str> {
         "无法预览这张图" => "Can't preview this file",
         "复制哈希" => "Copy hash",
         "文件流水" => "File stream",
+        // 流水页签：五个口径互不兼职，说明随页签换，数字与列表长度同源。
+        "错误" => "Errors",
+        "扫描过的每个文件，滚动到底自动跟随最新一行" => {
+            "Every file the scan touched; scroll to the bottom and it follows the newest line"
+        }
+        "可能重复：前缀或全量哈希撞上了别的文件" => {
+            "Possible duplicate: its prefix or full hash matched another file"
+        }
+        "不重复：同尺寸里只有它一个，没有可比对象" => {
+            "Not a duplicate: alone at its size, so there was nothing to compare"
+        }
+        "不在扫描范围内：后缀与最小体积把它筛掉了" => {
+            "Out of scan scope: the extension or the minimum size filter left it out"
+        }
+        "读取失败的文件" => "Files that could not be read",
+        "{} 条 · {}" => "{} rows · {}",
+        "跟随最后一行" => "Following the last line",
+        "已往上翻看 · 回到底部继续跟随" => "Scrolled up · go back to the bottom to follow again",
         "等待第一个候选文件…" => "Waiting for the first candidate…",
         "扫描完成，没有找到重复文件" => "Scan finished, no duplicates found",
         "停止并查看已有结果" => "Stop and view results",
@@ -174,6 +192,13 @@ fn en(zh: &str) -> Option<&'static str> {
         "按副本数" => "Sort: copies",
         "按时间" => "Sort: time",
         "判定" => "Decision",
+        "判定依据" => "Decided by",
+        "手动保留" => "Manual keep",
+        "手动移入回收站" => "Manual: recycle",
+        "扫描顺序" => "Scan order",
+        "扫描顺序（全组平手）" => "Scan order (all rules tie)",
+        "同组更优：{}" => "Better copy kept: {}",
+        "同组更优：扫描顺序" => "Better copy kept: scan order",
         "大小" => "Size",
         "分辨率" => "Resolution",
         "修改时间" => "Modified",
@@ -330,7 +355,7 @@ fn en(zh: &str) -> Option<&'static str> {
         "产出" => "Output",
         "事件" => "Events",
         "全部" => "All",
-        "跳过" => "Skipped",
+        "跳过" => "Excluded",
         "唯一" => "Unique",
         "异常" => "Errors",
         "暂停" => "Pause",
@@ -363,7 +388,7 @@ fn en(zh: &str) -> Option<&'static str> {
         "已确认重复组" => "Confirmed groups",
         "预计可释放" => "Estimated reclaim",
         "索引命中（免哈希）" => "Index hits (no rehash)",
-        "跳过改动" => "Skipped",
+        "按设置排除" => "Excluded by settings",
         "暂停不丢已算的部分，可继续" => "Pause keeps finished work; resume anytime",
         "边界：只比字节，不看画质" => "Boundary: bytes only, not visual similarity",
 
@@ -446,8 +471,8 @@ fn en(zh: &str) -> Option<&'static str> {
 
         // ── 设置项 ──
         "只比对图片" => "Images only",
-        "跳过视频、文档与压缩包，扫描更快" => {
-            "Skip videos, documents and archives for a faster scan"
+        "非图片文件不参与比对，扫描更快" => {
+            "Non-image files are left out of the comparison, so the scan stays fast"
         }
         "使用索引列表" => "Use index",
         "使用已索引的文件列表" => "Use the indexed file list",
@@ -478,6 +503,7 @@ fn en(zh: &str) -> Option<&'static str> {
         "NVMe 预计" => "NVMe estimate",
         "本机介质" => "This drive",
         "USB 2.0 耗时" => "USB 2.0",
+        "USB 2.0 参考" => "USB 2.0 reference",
         "USB 2.0 预计" => "USB 2.0 estimate",
         "采样档不读全量" => "Sample mode reads no full content",
         "扫描一次后，这里按上一轮的真实字节量给出两块盘的预计耗时。" => {
@@ -501,7 +527,7 @@ fn en(zh: &str) -> Option<&'static str> {
         }
         "免读字节" => "Bytes saved",
         "实际读盘" => "Disk read",
-        "跳过（非图片）" => "Skipped (non-image)",
+        "跳过（非图片）" => "Excluded (non-image)",
         "重建索引" => "Rebuild index",
         "索引是加速手段，不是真相来源：怀疑结果时用「重建索引」冷扫一次。" => {
             "The index is a speed-up, not the truth: rebuild it for a cold scan when in doubt."

@@ -133,7 +133,7 @@ impl AppState {
             .mt_3()
             .child(
                 FieldRow::switch("opt-row-0", tr("只比对图片"))
-                    .sub(tr("跳过视频、文档与压缩包，扫描更快"))
+                    .sub(tr("非图片文件不参与比对，扫描更快"))
                     .control(clickable(
                         "opt-images-only",
                         Switch::new("opt-images-only-switch")
