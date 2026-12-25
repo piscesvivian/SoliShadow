@@ -232,7 +232,6 @@ pub fn scan(roots: &[PathBuf], cfg: &ScanConfig, sink: &dyn ProgressSink) -> Sca
                                             f.size
                                         };
                                         cache_bytes.fetch_add(saved, Ordering::Relaxed);
-                                        sink.file(FileKind::Candidate, &f.path, f.size);
                                         Hashed {
                                             entry: f.clone(),
                                             prefix: e.prefix,
@@ -288,17 +287,12 @@ pub fn scan(roots: &[PathBuf], cfg: &ScanConfig, sink: &dyn ProgressSink) -> Sca
                                 if let Some(files) = ledger.push(&out) {
                                     sink.candidate_group(out.entry.size, &out.prefix, &files);
                                 }
-                                let n =
-                                    progress_tick(sink, &prefix_done, &prefix_bytes, prefix_total);
-                                // 文件流水不该在哈希阶段整段安静：每 64 个取样报一个，
-                                // 百万文件也不会把通道灌满。
-                                if n % 64 == 0 {
-                                    sink.file(
-                                        FileKind::Candidate,
-                                        &out.entry.path,
-                                        out.entry.size,
-                                    );
-                                }
+                                progress_tick(sink, &prefix_done, &prefix_bytes, prefix_total);
+                                // 候选文件的流水在这里报，**每个文件只报一次**：
+                                // 全量阶段不再补报，否则同一个文件会出现两行，流水行数
+                                // 就比实际文件数多（190 个文件显示 191 行就是这么来的）。
+                                // 报的是"这个文件正在被比对"，与档位无关。
+                                sink.file(FileKind::Candidate, &out.entry.path, out.entry.size);
                                 Some(out)
                             },
                         )
@@ -420,14 +414,13 @@ pub fn scan(roots: &[PathBuf], cfg: &ScanConfig, sink: &dyn ProgressSink) -> Sca
                                     cache_hits.fetch_add(1, Ordering::Relaxed);
                                     cache_bytes.fetch_add(h.entry.size, Ordering::Relaxed);
                                 }
-                                sink.file(FileKind::Candidate, &h.entry.path, h.entry.size);
+                                // 流水在候选进入前缀阶段时就报过了，这里不再报第二遍。
                                 full
                             }
                             None => match full_hash(&h.entry.path) {
                                 Ok((fh, n)) => {
                                     full_bytes.fetch_add(n, Ordering::Relaxed);
                                     dev_read.fetch_add(n, Ordering::Relaxed);
-                                    sink.file(FileKind::Candidate, &h.entry.path, h.entry.size);
                                     let fh = *fh.as_bytes();
                                     if let Some(c) = cache {
                                         if let Ok(mut g) = c.lock() {
