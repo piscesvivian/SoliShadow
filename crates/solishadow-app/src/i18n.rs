@@ -160,7 +160,7 @@ fn en(zh: &str) -> Option<&'static str> {
         "文件流水" => "File stream",
         // 流水页签：五个口径互不兼职，说明随页签换，数字与列表长度同源。
         "错误" => "Errors",
-        "扫描过的每个文件，滚动到底自动跟随最新一行" => {
+        "扫过的每个文件，滚动到底自动跟随最新一行" => {
             "Every file the scan touched; scroll to the bottom and it follows the newest line"
         }
         "可能重复：前缀或全量哈希撞上了别的文件" => {
@@ -504,6 +504,7 @@ fn en(zh: &str) -> Option<&'static str> {
         "本机介质" => "This drive",
         "USB 2.0 耗时" => "USB 2.0",
         "USB 2.0 参考" => "USB 2.0 reference",
+        "从前缀续算到文件尾，不重读。这块盘本身就是 USB 2.0，只报一遍。" => "Continues from the prefix to the end of the file, no re-read. This drive is USB 2.0 itself, so the estimate is reported once.",
         "USB 2.0 预计" => "USB 2.0 estimate",
         "采样档不读全量" => "Sample mode reads no full content",
         "扫描一次后，这里按上一轮的真实字节量给出两块盘的预计耗时。" => {
@@ -807,4 +808,28 @@ fn en(zh: &str) -> Option<&'static str> {
 
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::en;
+    use crate::state::{FeedFilter, KeepRule};
+
+    /// 动态拼进界面的中文键（`tr(filter.hint())`、`tr(rule.label())`）不会被
+    /// 静态扫描那套用例抓到，键里少一个字就静默回落成中文 —— 这里逐个钉住。
+    #[test]
+    fn dynamic_labels_all_have_english() {
+        for f in [
+            FeedFilter::All,
+            FeedFilter::Candidate,
+            FeedFilter::Unique,
+            FeedFilter::Skipped,
+            FeedFilter::Error,
+        ] {
+            assert!(en(f.hint()).is_some(), "流水页签说明缺英文：{}", f.hint());
+        }
+        for r in KeepRule::ALL {
+            assert!(en(r.label()).is_some(), "规则名缺英文：{}", r.label());
+        }
+    }
 }

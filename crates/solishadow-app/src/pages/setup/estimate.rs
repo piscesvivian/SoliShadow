@@ -81,18 +81,25 @@ impl AppState {
             .child(KvRow::measured("kv-media",
                 media_title(media),
                 if empty { "—".to_string() } else { tf("约 {}", &[&mine]) },
-            ))
-            .child(KvRow::measured("kv-usb",
+            ));
+        // 参考行只在"这块盘明显不是 USB 2.0"时才有意义：本机两块盘同为 USB 2.0 时，
+        // 两行会并排报同一个数（还都把标题挤成 "USB 2.0 re…"），看起来像重复计数。
+        let rate = media_rate(media);
+        let show_ref = (rate - 32.0e6).abs() / 32.0e6 > 0.10;
+        if show_ref {
+            rows = rows.child(KvRow::measured("kv-usb",
                 "USB 2.0 参考",
                 if empty { "—".to_string() } else { tf("约 {}", &[&usb]) },
             ));
+        }
         // 说明随确认级别换口径（与原型 CONF_PRESET 同义）。
         let note = if empty {
             tr("扫描一次后，这里按上一轮的真实字节量给出两块盘的预计耗时。")
         } else {
             match self.confirm {
                 Confirm::Sample => tr("只读前缀，最快。结果里会标注“采样确认”，适合先看一眼再决定要不要补跑。"),
-                Confirm::Full => tr("从前缀续算到文件尾，不重读。同一份数据在两块盘上差 20 倍，所以分开报。"),
+                Confirm::Full if show_ref => tr("从前缀续算到文件尾，不重读。同一份数据在两块盘上差 20 倍，所以分开报。"),
+                Confirm::Full => tr("从前缀续算到文件尾，不重读。这块盘本身就是 USB 2.0，只报一遍。"),
                 Confirm::Byte => tr("对“即将删除”的文件再逐字节比一次，零误删，代价是再读一遍盘。"),
             }
         };
