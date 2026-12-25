@@ -19,13 +19,13 @@ A group is resolved by a rule set with a fixed priority, listed above the groups
 
 - A copy without a "copy" marker, such as `duplicate`, `copy` or a trailing number, wins over a marked one.
 - A shorter file name wins over a longer one.
-- A file inside a protected folder always wins and is never removed.
+- A file inside a protected folder is never removed. It does not always win: the copy marker and the shorter name are checked first.
 - Higher resolution wins over lower resolution.
 - An older file wins over a newer one.
 
 Individual files can still be judged by hand, one at a time, when a group needs a closer look, and those verdicts can be undone.
 
-The verdict is never left unexplained: the preview panel names the rule that kept the selected file, says when a protected folder or a manual verdict overrode the chain, and states it plainly when every rule tied and the first copy found was kept. Files marked for removal read "Better copy kept: <rule>", naming the rule that kept their twin.
+The verdict is never left unexplained: the preview panel has a "Why kept" or "Why removed" row that names the rule by its number in the rule bar, says when a protected folder or a manual verdict overrode the chain, and states it plainly when all rules tie and the first copy found stays.
 
 ## Similar images, not just identical files
 

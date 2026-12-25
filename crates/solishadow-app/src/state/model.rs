@@ -111,6 +111,18 @@ impl KeepRule {
         }
     }
 
+    /// 规则栏里的圈号。预览解释「保留/删除原因」时点这个名字，
+    /// 用户就能和顶部「② 文件名更短」对上号，不必记顺序。
+    pub fn mark(self) -> &'static str {
+        match self {
+            KeepRule::Marker => "①",
+            KeepRule::Shorter => "②",
+            KeepRule::Protected => "③",
+            KeepRule::Pixels => "④",
+            KeepRule::Older => "⑤",
+        }
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             KeepRule::Marker => "无副本标记",
